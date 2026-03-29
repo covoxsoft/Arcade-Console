@@ -23,7 +23,8 @@ void drawMenuBackground() {
     canvas.fillScreen(0);
     
     uint16_t gridColor, borderColor, borderBg;
-    int pulse = 200 + sin(frameCount * 0.1) * 55;
+    
+    int pulse = 200 + sin(frameCount * menuPulseSpeed) * 55;
 
     if (menuTheme == 0) { // NEON
         gridColor = dma_display->color565(0, 20, 50);
@@ -43,7 +44,8 @@ void drawMenuBackground() {
         borderBg = dma_display->color565(80, 40, 0);
     }
     
-    int offset = (frameCount / 2) % 16;
+    int offset = (frameCount / menuScrollDivider) % 16;
+    
     for (int x = -16; x < 128; x += 16) {
         canvas.drawFastVLine(x + offset, 0, 64, gridColor);
     }
