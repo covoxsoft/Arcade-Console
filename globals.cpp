@@ -1,0 +1,34 @@
+#include "globals.h"
+
+MatrixPanel_I2S_DMA *dma_display = nullptr;
+GFXcanvas16 canvas(128, 64);
+uint8_t brightness = 10;
+int menuTheme = 0;
+AppState currentState = STATE_MAIN_MENU;
+
+int gameInterval = 40;
+int snakeSpeed = 1;
+int doomDifficulty = 1;
+int pacmanStartLevel = 0;
+int pongDifficulty = 1;
+int pongPoints = 5;
+int puyoDifficulty = 1;
+int warlordsDifficulty = 1;
+int tronSpeed = 1;
+int tronTrailMode = 0;
+int tanksDifficulty = 1;
+
+void renderToMatrix() {
+  uint16_t* buffer = canvas.getBuffer();
+  for (int py = 0; py < 64; py++) {
+    int logicalX = 63 - py;
+    int rijOffset = py << 7;
+    for (int px = 0; px < 128; px++) {
+      uint16_t kleur = buffer[rijOffset + px];
+      int p = px >> 5;
+      int logicalY = px & 31;
+      int globalLogicalX = (p << 6) + logicalX;
+      dma_display->drawPixel(globalLogicalX, logicalY, kleur);
+    }
+  }
+}

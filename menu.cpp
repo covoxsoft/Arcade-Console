@@ -1,0 +1,354 @@
+#include "menu.h"
+#include "globals.h"
+#include "input.h"
+#include "game_snake.h"
+#include "game_doom.h"
+#include "game_pacman.h"
+#include "game_pong.h"
+#include "game_puyo.h"
+#include "game_warlords.h"
+#include "game_tron.h"
+#include "game_tanks.h"
+#include "settings.h"
+#include <Arduino.h>
+#include <math.h>
+
+int menuSelection = 0;
+int gamesMenuSelection = 0;
+
+void drawMenuBackground() {
+    static int frameCount = 0;
+    frameCount++;
+    
+    canvas.fillScreen(0);
+    
+    uint16_t gridColor, borderColor, borderBg;
+    int pulse = 200 + sin(frameCount * 0.1) * 55;
+
+    if (menuTheme == 0) { // NEON
+        gridColor = dma_display->color565(0, 20, 50);
+        borderColor = dma_display->color565(0, pulse / 2, pulse);
+        borderBg = dma_display->color565(0, 30, 80);
+    } else if (menuTheme == 1) { // CYBER
+        gridColor = dma_display->color565(40, 0, 50);
+        borderColor = dma_display->color565(pulse, 0, pulse / 2);
+        borderBg = dma_display->color565(80, 0, 60);
+    } else if (menuTheme == 2) { // MATRIX
+        gridColor = dma_display->color565(0, 30, 0);
+        borderColor = dma_display->color565(0, pulse, 0);
+        borderBg = dma_display->color565(0, 60, 0);
+    } else { // SUNSET
+        gridColor = dma_display->color565(40, 20, 0);
+        borderColor = dma_display->color565(pulse, pulse / 2, 0);
+        borderBg = dma_display->color565(80, 40, 0);
+    }
+    
+    int offset = (frameCount / 2) % 16;
+    for (int x = -16; x < 128; x += 16) {
+        canvas.drawFastVLine(x + offset, 0, 64, gridColor);
+    }
+    for (int y = -16; y < 64; y += 16) {
+        canvas.drawFastHLine(0, y + offset, 128, gridColor);
+    }
+
+    // Animated borders
+    canvas.drawRect(0, 0, 128, 64, borderColor);
+    canvas.drawRect(1, 1, 126, 62, borderBg);
+}
+
+void drawMenuTitle(const char* title, int x, int y, int divY) {
+    uint16_t shadowCol, primaryCol, divCol;
+    if (menuTheme == 0) { // NEON
+        shadowCol = dma_display->color565(50, 0, 50);
+        primaryCol = dma_display->color565(255, 100, 255);
+        divCol = dma_display->color565(100, 0, 100);
+    } else if (menuTheme == 1) { // CYBER
+        shadowCol = dma_display->color565(50, 0, 20);
+        primaryCol = dma_display->color565(255, 50, 100);
+        divCol = dma_display->color565(150, 0, 50);
+    } else if (menuTheme == 2) { // MATRIX
+        shadowCol = dma_display->color565(0, 50, 0);
+        primaryCol = dma_display->color565(50, 255, 50);
+        divCol = dma_display->color565(0, 150, 0);
+    } else { // SUNSET
+        shadowCol = dma_display->color565(50, 20, 0);
+        primaryCol = dma_display->color565(255, 200, 50);
+        divCol = dma_display->color565(150, 50, 0);
+    }
+    
+    canvas.setTextSize(1);
+    canvas.setTextColor(shadowCol);
+    canvas.setCursor(x + 1, y + 1); canvas.print(title);
+    canvas.setTextColor(primaryCol);
+    canvas.setCursor(x, y); canvas.print(title);
+    
+    if (divY > 0) {
+        // Only draw divider if divY > 0
+        canvas.drawFastHLine(10, divY, 108, divCol);
+    }
+}
+
+void drawCursorRight(int x, int y, uint16_t color) {
+    canvas.fillTriangle(x, y, x - 5, y - 3, x - 5, y + 3, color);
+}
+
+void drawCursorLeft(int x, int y, uint16_t color) {
+    canvas.fillTriangle(x, y, x + 5, y - 3, x + 5, y + 3, color);
+}
+
+void menuInit() {
+    menuSelection = 0;
+}
+
+void menuLoop() {
+    if (justPressedDown()) { menuSelection++; }
+    if (justPressedUp()) { menuSelection--; }
+    if (menuSelection < 0) menuSelection = 0;
+    if (menuSelection > 1) menuSelection = 1;
+
+    if (justPressedEnter() || justPressedSpace()) {
+        if (menuSelection == 0) {
+            currentState = STATE_GAMES_MENU;
+            gamesMenuInit();
+        } else {
+            currentState = STATE_SETTINGS;
+            settingsInit();
+        }
+        return;
+    }
+
+    drawMenuBackground();
+    
+    drawMenuTitle("MAIN MENU", 37, 8, 20);
+
+    uint16_t colorActive = dma_display->color565(0, 255, 100);
+    uint16_t colorInactive = dma_display->color565(100, 100, 100);
+
+    // Option 0: GAMES
+    if (menuSelection == 0) canvas.setTextColor(colorActive);
+    else canvas.setTextColor(colorInactive);
+    canvas.setCursor(49, 30); canvas.print("GAMES");
+    if (menuSelection == 0) {
+        drawCursorRight(42, 33, colorActive);
+        drawCursorLeft(84, 33, colorActive);
+    }
+
+    // Option 1: SETTINGS
+    if (menuSelection == 1) canvas.setTextColor(colorActive);
+    else canvas.setTextColor(colorInactive);
+    canvas.setCursor(40, 46); canvas.print("SETTINGS");
+    if (menuSelection == 1) {
+        drawCursorRight(33, 49, colorActive);
+        drawCursorLeft(93, 49, colorActive);
+    }
+}
+
+void gamesMenuInit() {
+    gamesMenuSelection = 0;
+}
+
+void gamesMenuLoop() {
+    if (justPressedDown()) { gamesMenuSelection++; }
+    if (justPressedUp()) { gamesMenuSelection--; }
+    if (gamesMenuSelection < 0) gamesMenuSelection = 0;
+    if (gamesMenuSelection > 7) gamesMenuSelection = 7;
+    
+    if (justPressedEsc()) {
+        currentState = STATE_MAIN_MENU;
+        menuInit();
+        return;
+    }
+
+    if (justPressedEnter() || justPressedSpace()) {
+        currentState = STATE_GAME_OPTIONS;
+        gameOptionsInit(gamesMenuSelection);
+        return;
+    }
+
+    static float visualScrollY = 0;
+    visualScrollY += (gamesMenuSelection * 18 - visualScrollY) * 0.25f;
+    int scrollOffset = (int)visualScrollY;
+
+    drawMenuBackground();
+
+    canvas.setTextSize(1);
+
+    uint16_t colorActive = dma_display->color565(255, 200, 0);
+    uint16_t colorInactive = dma_display->color565(80, 80, 80);
+
+    const char* games[8] = { "SNAKE", "DOOM", "PACMAN", "PONG", "PUYO", "WARLORDS", "TRON", "TANKS" };
+    
+    // Draw Game List
+    // Setup clipping by not drawing out of bounds manually (since fillScreen isn't full clear inside loop)
+    for (int i=0; i<8; i++) {
+        int y = 28 + i * 18 - scrollOffset;
+        if (y < 16 || y > 58) continue; // Basic clipping
+        
+        if (gamesMenuSelection == i) canvas.setTextColor(colorActive);
+        else canvas.setTextColor(colorInactive);
+        
+        int textWidth = strlen(games[i]) * 6 - 1; 
+        int px = 64 - textWidth / 2;
+        
+        // Draw selection box for active item
+        if (gamesMenuSelection == i) {
+             canvas.fillRoundRect(px - 14, y - 4, textWidth + 28, 15, 3, dma_display->color565(50, 40, 0));
+             canvas.drawRoundRect(px - 14, y - 4, textWidth + 28, 15, 3, dma_display->color565(150, 100, 0));
+             drawCursorRight(px - 6, y + 3, colorActive);
+             drawCursorLeft(px + textWidth + 5, y + 3, colorActive);
+        }
+        
+        canvas.setCursor(px, y);
+        canvas.print(games[i]);
+    }
+
+    // Top Header Cover
+    uint16_t hdrCol = (menuTheme == 2) ? dma_display->color565(0, 20, 0) : dma_display->color565(0, 0, 20);
+    canvas.fillRect(2, 2, 124, 15, hdrCol);
+    
+    drawMenuTitle("GAME LIST", 40, 5, 17);
+}
+
+// --------------------------------------------------------------------------
+// OPTIONS MENU
+// --------------------------------------------------------------------------
+
+int optionsSelection = 0;
+int selectedGameForOptions = 0;
+
+void gameOptionsInit(int gameIndex) {
+    selectedGameForOptions = gameIndex;
+    optionsSelection = 0;
+}
+
+void gameOptionsLoop() {
+    int numOptions = 0;
+    if (selectedGameForOptions == 0) numOptions = 2; // Snake
+    else if (selectedGameForOptions == 1) numOptions = 2; // Doom
+    else if (selectedGameForOptions == 2) numOptions = 2; // Pacman
+    else if (selectedGameForOptions == 3) numOptions = 3; // Pong
+    else if (selectedGameForOptions == 4) numOptions = 2; // Puyo
+    else if (selectedGameForOptions == 5) numOptions = 2; // Warlords
+    else if (selectedGameForOptions == 6) numOptions = 3; // Tron
+    else if (selectedGameForOptions == 7) numOptions = 2; // Tanks
+
+    if (justPressedDown()) optionsSelection++;
+    if (justPressedUp()) optionsSelection--;
+    if (optionsSelection < 0) optionsSelection = 0;
+    if (optionsSelection >= numOptions) optionsSelection = numOptions - 1;
+
+    if (justPressedEsc()) {
+        currentState = STATE_GAMES_MENU;
+        gamesMenuInit();
+        return;
+    }
+
+    if (justPressedLeft()) {
+        if (selectedGameForOptions == 0 && optionsSelection == 0) { snakeSpeed--; if(snakeSpeed<0) snakeSpeed=0; }
+        else if (selectedGameForOptions == 1 && optionsSelection == 0) { doomDifficulty--; if(doomDifficulty<0) doomDifficulty=0; }
+        else if (selectedGameForOptions == 2 && optionsSelection == 0) { pacmanStartLevel--; if(pacmanStartLevel<0) pacmanStartLevel=0; }
+        else if (selectedGameForOptions == 3) {
+            if (optionsSelection == 0) { pongDifficulty--; if(pongDifficulty<0) pongDifficulty=0; }
+            if (optionsSelection == 1) { pongPoints--; if(pongPoints<3) pongPoints=3; }
+        }
+        else if (selectedGameForOptions == 4 && optionsSelection == 0) { puyoDifficulty--; if(puyoDifficulty<0) puyoDifficulty=0; }
+        else if (selectedGameForOptions == 5 && optionsSelection == 0) { warlordsDifficulty--; if(warlordsDifficulty<0) warlordsDifficulty=0; }
+        else if (selectedGameForOptions == 6) {
+            if (optionsSelection == 0) { tronSpeed--; if(tronSpeed<0) tronSpeed=0; }
+            if (optionsSelection == 1) { tronTrailMode--; if(tronTrailMode<0) tronTrailMode=0; }
+        }
+        else if (selectedGameForOptions == 7 && optionsSelection == 0) { tanksDifficulty--; if(tanksDifficulty<0) tanksDifficulty=0; }
+    }
+    
+    if (justPressedRight()) {
+        if (selectedGameForOptions == 0 && optionsSelection == 0) { snakeSpeed++; if(snakeSpeed>2) snakeSpeed=2; }
+        else if (selectedGameForOptions == 1 && optionsSelection == 0) { doomDifficulty++; if(doomDifficulty>2) doomDifficulty=2; }
+        else if (selectedGameForOptions == 2 && optionsSelection == 0) { pacmanStartLevel++; if(pacmanStartLevel>2) pacmanStartLevel=2; }
+        else if (selectedGameForOptions == 3) {
+            if (optionsSelection == 0) { pongDifficulty++; if(pongDifficulty>2) pongDifficulty=2; }
+            if (optionsSelection == 1) { pongPoints++; if(pongPoints>15) pongPoints=15; }
+        }
+        else if (selectedGameForOptions == 4 && optionsSelection == 0) { puyoDifficulty++; if(puyoDifficulty>2) puyoDifficulty=2; }
+        else if (selectedGameForOptions == 5 && optionsSelection == 0) { warlordsDifficulty++; if(warlordsDifficulty>2) warlordsDifficulty=2; }
+        else if (selectedGameForOptions == 6) {
+            if (optionsSelection == 0) { tronSpeed++; if(tronSpeed>2) tronSpeed=2; }
+            if (optionsSelection == 1) { tronTrailMode++; if(tronTrailMode>1) tronTrailMode=1; }
+        }
+        else if (selectedGameForOptions == 7 && optionsSelection == 0) { tanksDifficulty++; if(tanksDifficulty>2) tanksDifficulty=2; }
+    }
+
+    if (justPressedSpace() || justPressedEnter()) {
+        if (optionsSelection == numOptions - 1) {
+            if (selectedGameForOptions == 0) { gameInterval = (snakeSpeed == 0) ? 90 : ((snakeSpeed == 1) ? 50 : 30); currentState = STATE_PLAY_SNAKE; snakeInit(); }
+            else if (selectedGameForOptions == 1) { gameInterval = 40; currentState = STATE_PLAY_DOOM; doomInit(); }
+            else if (selectedGameForOptions == 2) { gameInterval = 40; currentState = STATE_PLAY_PACMAN; pacmanInit(true); }
+            else if (selectedGameForOptions == 3) { gameInterval = (pongDifficulty == 0) ? 40 : ((pongDifficulty == 1) ? 35 : 25); currentState = STATE_PLAY_PONG; pongInit(); }
+            else if (selectedGameForOptions == 4) { gameInterval = 40; currentState = STATE_PLAY_PUYO; puyoInit(); }
+            else if (selectedGameForOptions == 5) { gameInterval = 40; currentState = STATE_PLAY_WARLORDS; warlordsInit(); }
+            else if (selectedGameForOptions == 6) { gameInterval = (tronSpeed == 0) ? 60 : ((tronSpeed == 1) ? 40 : 25); currentState = STATE_PLAY_TRON; tronInit(); }
+            else if (selectedGameForOptions == 7) { gameInterval = 40; currentState = STATE_PLAY_TANKS; tanksInit(); }
+            return;
+        }
+    }
+
+    drawMenuBackground();
+    
+    drawMenuTitle("OPTIONS", 43, 5, 16);
+
+    const char* speeds[3] = {"SLOW", "NORMAL", "FAST"};
+    const char* diffs[3] = {"EASY", "NORMAL", "HARD"};
+    const char* levels[3] = {"1", "2", "3"};
+    const char* trailModes[2] = {"LONG", "FAST"};
+
+    auto drawOpt = [&](int idx, int y, const char* label, const char* val) {
+        if (optionsSelection == idx) {
+            canvas.fillRoundRect(8, y - 3, 112, 13, 2, dma_display->color565(0, 30, 30));
+            canvas.setTextColor(dma_display->color565(0, 255, 255));
+        } else {
+            canvas.setTextColor(dma_display->color565(100, 100, 100));
+        }
+        
+        if (optionsSelection == idx) drawCursorRight(14, y + 3, dma_display->color565(0, 255, 255));
+        canvas.setCursor(22, y); canvas.print(label);
+        canvas.setCursor(62, y); canvas.print(":");
+        canvas.setCursor(72, y); canvas.print(val);
+        if (optionsSelection == idx) drawCursorLeft(112, y + 3, dma_display->color565(0, 255, 255));
+    };
+
+    if (selectedGameForOptions == 0) {
+        drawOpt(0, 25, "SPEED", speeds[snakeSpeed]);
+    } else if (selectedGameForOptions == 1) {
+        drawOpt(0, 25, "AI LVL", diffs[doomDifficulty]);
+    } else if (selectedGameForOptions == 2) {
+        drawOpt(0, 25, "LEVEL", levels[pacmanStartLevel]);
+    } else if (selectedGameForOptions == 3) {
+        drawOpt(0, 22, "AI LVL", diffs[pongDifficulty]);
+        char pts[3]; 
+        sprintf(pts, "%d", pongPoints);
+        drawOpt(1, 35, "POINTS", pts);
+    } else if (selectedGameForOptions == 4) {
+        drawOpt(0, 25, "AI LVL", diffs[puyoDifficulty]);
+    } else if (selectedGameForOptions == 5) {
+        drawOpt(0, 25, "AI LVL", diffs[warlordsDifficulty]);
+    } else if (selectedGameForOptions == 6) {
+        drawOpt(0, 22, "SPEED", speeds[tronSpeed]);
+        drawOpt(1, 35, "TRAIL", trailModes[tronTrailMode]);
+    } else if (selectedGameForOptions == 7) {
+        drawOpt(0, 25, "AI LVL", diffs[tanksDifficulty]);
+    }
+
+    int startY = (numOptions == 2) ? 46 : 50;
+    if (optionsSelection == numOptions - 1) {
+        canvas.fillRoundRect(40, startY - 3, 48, 13, 2, dma_display->color565(30, 30, 0));
+        canvas.setTextColor(dma_display->color565(255, 255, 0));
+    } else {
+        canvas.setTextColor(dma_display->color565(100, 100, 100));
+    }
+    
+    int startX = 49;
+    if (optionsSelection == numOptions - 1) {
+            drawCursorRight(startX - 5, startY + 3, dma_display->color565(255, 255, 0));
+            drawCursorLeft(startX + 34, startY + 3, dma_display->color565(255, 255, 0));
+    }
+    canvas.setCursor(startX, startY); canvas.print("START");
+}
