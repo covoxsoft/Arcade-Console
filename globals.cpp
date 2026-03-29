@@ -17,6 +17,9 @@ int warlordsDifficulty = 1;
 int tronSpeed = 1;
 int tronTrailMode = 0;
 int tanksDifficulty = 1;
+float menuPulseSpeed = 0.03f;
+int menuScrollDivider = 5;
+int menuAnimSpeed = 1;
 
 void renderToMatrix() {
   uint16_t* buffer = canvas.getBuffer();

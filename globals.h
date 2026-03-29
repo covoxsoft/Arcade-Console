@@ -7,6 +7,9 @@ extern MatrixPanel_I2S_DMA *dma_display;
 extern GFXcanvas16 canvas;
 extern uint8_t brightness;
 extern int menuTheme;
+extern float menuPulseSpeed;
+extern int menuScrollDivider;
+extern int menuAnimSpeed;
 
 enum AppState {
     STATE_MAIN_MENU,
