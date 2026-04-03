@@ -5,16 +5,24 @@ struct InputState {
     int sliderVal;
 };
 
-extern InputState inputState;
-extern InputState prevInputState;
+extern InputState inputStates[4];
+extern InputState prevInputStates[4];
+
+#define inputState inputStates[0]
+#define prevInputState prevInputStates[0]
 
 void savePrevInput();
 
-bool justPressedUp();
-bool justPressedDown();
-bool justPressedLeft();
-bool justPressedRight();
-bool justPressedSpace();
-bool justPressedEnter();
-bool justPressedCtrl();
-bool justPressedEsc();
+bool justPressedUp(int p = 0);
+bool justPressedDown(int p = 0);
+bool justPressedLeft(int p = 0);
+bool justPressedRight(int p = 0);
+bool justPressedSpace(int p = 0);
+bool justPressedEnter(int p = 0);
+bool justPressedCtrl(int p = 0);
+bool justPressedEsc(int p = 0);
+
+bool autoRepeatUp(int p = 0);
+bool autoRepeatDown(int p = 0);
+bool autoRepeatLeft(int p = 0);
+bool autoRepeatRight(int p = 0);

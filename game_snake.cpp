@@ -3,12 +3,19 @@
 #include "input.h"
 #include "menu.h"
 
-int snakeX[1000];
-int snakeY[1000]; 
-int lengte = 5;               
-int dirXS = 1, dirYS = 0;      
-int voedselX, voedselY;       
-uint16_t kleurSlang, kleurVoedsel, kleurRand, kleurTekst;
+struct SnakePlayer {
+    int x[1000];
+    int y[1000];
+    int lengte;
+    int dirXS, dirYS;
+    bool dead;
+    bool active;
+    uint16_t color;
+};
+
+SnakePlayer s[4];
+int voedselX, voedselY;
+uint16_t kleurVoedsel, kleurRand;
 
 void spawnVoedsel() {
   voedselX = random(1, 62);
@@ -16,17 +23,24 @@ void spawnVoedsel() {
 }
 
 void snakeInit() {
-    lengte = 5;
-    dirXS = 1; dirYS = 0;
-    for (int i = 0; i < lengte; i++) {
-        snakeX[i] = 32 - i; 
-        snakeY[i] = 16;     
+    for(int i=0; i<4; i++) {
+        s[i].active = (snakePlayers > i);
+        s[i].dead = false;
+        s[i].lengte = 5;
     }
+    
+    // P1
+    if (s[0].active) { s[0].dirXS = 1; s[0].dirYS = 0; for(int i=0; i<5; i++){ s[0].x[i]=16-i; s[0].y[i]=8; } s[0].color = dma_display->color565(0,255,0); }
+    // P2
+    if (s[1].active) { s[1].dirXS = -1; s[1].dirYS = 0; for(int i=0; i<5; i++){ s[1].x[i]=48+i; s[1].y[i]=24; } s[1].color = dma_display->color565(255,128,0); }
+    // P3
+    if (s[2].active) { s[2].dirXS = 0; s[2].dirYS = 1; for(int i=0; i<5; i++){ s[2].x[i]=16; s[2].y[i]=24-i; } s[2].color = dma_display->color565(0,100,255); }
+    // P4
+    if (s[3].active) { s[3].dirXS = 0; s[3].dirYS = -1; for(int i=0; i<5; i++){ s[3].x[i]=48; s[3].y[i]=8+i; } s[3].color = dma_display->color565(255,0,255); }
+    
     spawnVoedsel();
-    kleurSlang   = dma_display->color565(0, 255, 0); 
     kleurVoedsel = dma_display->color565(255, 0, 0); 
-    kleurRand    = dma_display->color565(0, 100, 255); 
-    kleurTekst   = dma_display->color565(255, 255, 255);
+    kleurRand    = dma_display->color565(0, 50, 100); 
 }
 
 void tekenBlokje(int gridX, int gridY, uint16_t kleur) {
@@ -39,58 +53,96 @@ void tekenBlokje(int gridX, int gridY, uint16_t kleur) {
 }
 
 void snakeLoop() {
-    if (justPressedEsc()) {
+    if (justPressedEsc(0)) {
         currentState = STATE_GAMES_MENU;
         gamesMenuInit();
         return;
     }
 
-    if (inputState.up && dirYS != 1) { dirXS = 0; dirYS = -1; }
-    else if (inputState.down && dirYS != -1) { dirXS = 0; dirYS = 1; }
-    else if (inputState.left && dirXS != 1) { dirXS = -1; dirYS = 0; }
-    else if (inputState.right && dirXS != -1) { dirXS = 1; dirYS = 0; }
-    
-    // Beweeg het lichaam
-    for (int i = lengte - 1; i > 0; i--) {
-        snakeX[i] = snakeX[i - 1];
-        snakeY[i] = snakeY[i - 1];
+    int activeCount = 0;
+    int aliveCount = 0;
+    int lastAlive = -1;
+    for(int i=0; i<4; i++) {
+        if(s[i].active) {
+            activeCount++;
+            if(!s[i].dead) { aliveCount++; lastAlive = i; }
+        }
+    }
+
+    if (aliveCount == 0 || (activeCount > 1 && aliveCount <= 1)) {
+        if (justPressedSpace(0) || justPressedEnter(0) || justPressedSpace(1) || justPressedEnter(1)) {
+            snakeInit();
+        }
+        canvas.fillScreen(0);
+        canvas.drawRect(34, 24, 60, 16, dma_display->color565(255,255,255));
+        canvas.setCursor(38, 28);
+        if (aliveCount == 0) { canvas.setTextColor(dma_display->color565(255,255,255), 0); canvas.print(" GAME OVER "); }
+        else { 
+            canvas.setTextColor(s[lastAlive].color, 0); 
+            canvas.print(" P"); canvas.print(lastAlive+1); canvas.print(" WINS "); 
+        }
+        return;
+    }
+
+    for(int i=0; i<4; i++) {
+        if (s[i].active && !s[i].dead) {
+            if (inputStates[i].up && s[i].dirYS != 1) { s[i].dirXS = 0; s[i].dirYS = -1; }
+            else if (inputStates[i].down && s[i].dirYS != -1) { s[i].dirXS = 0; s[i].dirYS = 1; }
+            else if (inputStates[i].left && s[i].dirXS != 1) { s[i].dirXS = -1; s[i].dirYS = 0; }
+            else if (inputStates[i].right && s[i].dirXS != -1) { s[i].dirXS = 1; s[i].dirYS = 0; }
+        }
     }
     
-    snakeX[0] += dirXS;
-    snakeY[0] += dirYS;
-    
-    if (snakeX[0] == voedselX && snakeY[0] == voedselY) {
-        if (lengte < 999) lengte++; 
-        spawnVoedsel();
+    for(int i=0; i<4; i++) {
+        if (s[i].active && !s[i].dead) {
+            for (int k = s[i].lengte - 1; k > 0; k--) {
+                s[i].x[k] = s[i].x[k - 1];
+                s[i].y[k] = s[i].y[k - 1];
+            }
+            s[i].x[0] += s[i].dirXS;
+            s[i].y[0] += s[i].dirYS;
+            
+            if (s[i].x[0] == voedselX && s[i].y[0] == voedselY) {
+                if (s[i].lengte < 999) s[i].lengte++; 
+                spawnVoedsel();
+            }
+        }
     }
     
-    // Botsing met randen
-    if (snakeX[0] < 1 || snakeX[0] > 62 || snakeY[0] < 1 || snakeY[0] > 30) {
-        snakeInit(); 
-    } else {
-        // Botsing met zichzelf
-        for (int i = 1; i < lengte; i++) {
-            if (snakeX[0] == snakeX[i] && snakeY[0] == snakeY[i]) {
-                snakeInit();
+    for(int i=0; i<4; i++) {
+        if (s[i].active && !s[i].dead) {
+            // wall hit
+            if (s[i].x[0] < 1 || s[i].x[0] > 62 || s[i].y[0] < 1 || s[i].y[0] > 30) {
+                s[i].dead = true;
+            } else {
+                // self and other snake hit
+                bool hit = false;
+                for(int j=0; j<4; j++) {
+                    if (s[j].active && !s[j].dead) {
+                        int startK = (i == j) ? 1 : 0;
+                        for (int k = startK; k < s[j].lengte; k++) {
+                            if (s[i].x[0] == s[j].x[k] && s[i].y[0] == s[j].y[k]) {
+                                hit = true;
+                                break;
+                            }
+                        }
+                    }
+                    if(hit) break;
+                }
+                if(hit) s[i].dead = true;
             }
         }
     }
 
     canvas.fillScreen(0);
 
-    // Teken randen
-    for (int i = 0; i < 64; i++) { 
-        tekenBlokje(i, 0, kleurRand);   
-        tekenBlokje(i, 31, kleurRand);  
-    }
-    for (int i = 0; i < 32; i++) { 
-        tekenBlokje(0, i, kleurRand);   
-        tekenBlokje(63, i, kleurRand);  
-    }
+    for (int i = 0; i < 64; i++) { tekenBlokje(i, 0, kleurRand); tekenBlokje(i, 31, kleurRand); }
+    for (int i = 0; i < 32; i++) { tekenBlokje(0, i, kleurRand); tekenBlokje(63, i, kleurRand); }
 
-    // Teken voedsel en slang
     tekenBlokje(voedselX, voedselY, kleurVoedsel);
-    for (int i = 0; i < lengte; i++) {
-        tekenBlokje(snakeX[i], snakeY[i], kleurSlang);
+    for(int i=0; i<4; i++) {
+        if (s[i].active && !s[i].dead) {
+            for (int k = 0; k < s[i].lengte; k++) tekenBlokje(s[i].x[k], s[i].y[k], s[i].color);
+        }
     }
 }
