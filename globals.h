@@ -23,7 +23,8 @@ enum AppState {
     STATE_PLAY_PUYO,
     STATE_PLAY_WARLORDS,
     STATE_PLAY_TRON,
-    STATE_PLAY_TANKS
+    STATE_PLAY_TANKS,
+    STATE_PLAY_ESCAPE
 };
 
 extern AppState currentState;
@@ -44,5 +45,6 @@ extern int tronTrailMode;
 extern int tronPlayers;
 extern int tanksDifficulty;
 extern int tanksPlayers;
+extern int escapePlayers;
 
 void renderToMatrix();

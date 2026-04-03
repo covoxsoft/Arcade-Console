@@ -22,6 +22,7 @@ int tronTrailMode = 0;
 int tronPlayers = 1;
 int tanksDifficulty = 1;
 int tanksPlayers = 1;
+int escapePlayers = 4;
 float menuPulseSpeed = 0.03f;
 int menuScrollDivider = 5;
 int menuAnimSpeed = 1;

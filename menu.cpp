@@ -8,6 +8,7 @@
 #include "game_warlords.h"
 #include "game_tron.h"
 #include "game_tanks.h"
+#include "game_escape.h"
 #include "settings.h"
 #include <Arduino.h>
 #include <math.h>
@@ -152,7 +153,7 @@ void gamesMenuLoop() {
     if (autoRepeatDown()) { gamesMenuSelection++; }
     if (autoRepeatUp()) { gamesMenuSelection--; }
     if (gamesMenuSelection < 0) gamesMenuSelection = 0;
-    if (gamesMenuSelection > 6) gamesMenuSelection = 6;
+    if (gamesMenuSelection > 7) gamesMenuSelection = 7;
     
     if (justPressedEsc()) {
         currentState = STATE_MAIN_MENU;
@@ -177,11 +178,11 @@ void gamesMenuLoop() {
     uint16_t colorActive = dma_display->color565(255, 200, 0);
     uint16_t colorInactive = dma_display->color565(80, 80, 80);
 
-    const char* games[7] = { "SNAKE", "PACMAN", "PONG", "PUYO", "WARLORDS", "TRON", "TANKS" };
+    const char* games[8] = { "SNAKE", "PACMAN", "PONG", "PUYO", "WARLORDS", "TRON", "TANKS", "ESCAPE" };
     
     // Draw Game List
     // Setup clipping by not drawing out of bounds manually (since fillScreen isn't full clear inside loop)
-    for (int i=0; i<7; i++) {
+    for (int i=0; i<8; i++) {
         int y = 28 + i * 18 - scrollOffset;
         if (y < 16 || y > 58) continue; // Basic clipping
         
@@ -231,6 +232,7 @@ void gameOptionsLoop() {
     else if (selectedGameForOptions == 4) numOptions = 3; // Warlords
     else if (selectedGameForOptions == 5) numOptions = 4; // Tron
     else if (selectedGameForOptions == 6) numOptions = 3; // Tanks
+    else if (selectedGameForOptions == 7) numOptions = 2; // Escape
 
     if (autoRepeatDown()) optionsSelection++;
     if (autoRepeatUp()) optionsSelection--;
@@ -271,6 +273,9 @@ void gameOptionsLoop() {
             if (optionsSelection == 0) { tanksDifficulty--; if(tanksDifficulty<0) tanksDifficulty=0; }
             if (optionsSelection == 1) { tanksPlayers--; if(tanksPlayers<1) tanksPlayers=1; }
         }
+        else if (selectedGameForOptions == 7) {
+            if (optionsSelection == 0) { escapePlayers--; if(escapePlayers<1) escapePlayers=1; }
+        }
     }
     
     if (autoRepeatRight()) {
@@ -301,6 +306,9 @@ void gameOptionsLoop() {
             if (optionsSelection == 0) { tanksDifficulty++; if(tanksDifficulty>2) tanksDifficulty=2; }
             if (optionsSelection == 1) { tanksPlayers++; if(tanksPlayers>4) tanksPlayers=4; }
         }
+        else if (selectedGameForOptions == 7) {
+            if (optionsSelection == 0) { escapePlayers++; if(escapePlayers>4) escapePlayers=4; }
+        }
     }
 
     if (justPressedSpace() || justPressedEnter()) {
@@ -312,6 +320,7 @@ void gameOptionsLoop() {
             else if (selectedGameForOptions == 4) pCount = warlordsPlayers;
             else if (selectedGameForOptions == 5) pCount = tronPlayers;
             else if (selectedGameForOptions == 6) pCount = tanksPlayers;
+            else if (selectedGameForOptions == 7) pCount = escapePlayers;
 
             startCountdown(selectedGameForOptions, pCount);
             return;
@@ -365,6 +374,8 @@ void gameOptionsLoop() {
     } else if (selectedGameForOptions == 6) {
         drawOpt(0, 20, "AI LVL", diffs[tanksDifficulty]);
         sprintf(plr, "%d", tanksPlayers); drawOpt(1, 33, "PLAYERS", plr);
+    } else if (selectedGameForOptions == 7) {
+        sprintf(plr, "%d", escapePlayers); drawOpt(0, 26, "PLAYERS", plr);
     }
 
     int startY = (numOptions == 2) ? 46 : ((numOptions == 3) ? 48 : 50);
@@ -396,6 +407,7 @@ void startCountdown(int selectedGame, int players) {
         else if (selectedGame == 4) { gameInterval = 40; currentState = STATE_PLAY_WARLORDS; warlordsInit(); }
         else if (selectedGame == 5) { gameInterval = (tronSpeed == 0) ? 60 : ((tronSpeed == 1) ? 40 : 25); currentState = STATE_PLAY_TRON; tronInit(); }
         else if (selectedGame == 6) { gameInterval = 40; currentState = STATE_PLAY_TANKS; tanksInit(); }
+        else if (selectedGame == 7) { gameInterval = 40; currentState = STATE_PLAY_ESCAPE; escapeInit(); }
         return;
     }
     
@@ -416,6 +428,7 @@ void countdownLoop() {
         else if (countdownSelectedGame == 4) { gameInterval = 40; currentState = STATE_PLAY_WARLORDS; warlordsInit(); }
         else if (countdownSelectedGame == 5) { gameInterval = (tronSpeed == 0) ? 60 : ((tronSpeed == 1) ? 40 : 25); currentState = STATE_PLAY_TRON; tronInit(); }
         else if (countdownSelectedGame == 6) { gameInterval = 40; currentState = STATE_PLAY_TANKS; tanksInit(); }
+        else if (countdownSelectedGame == 7) { gameInterval = 40; currentState = STATE_PLAY_ESCAPE; escapeInit(); }
         return;
     }
 
@@ -444,6 +457,11 @@ void countdownLoop() {
         cols[0] = dma_display->color565(0, 200, 255);
         cols[1] = dma_display->color565(255, 100, 100);
         cols[2] = dma_display->color565(0, 255, 0);
+        cols[3] = dma_display->color565(255, 0, 255);
+    } else if (countdownSelectedGame == 7) { // Escape
+        cols[0] = dma_display->color565(255, 255, 255);
+        cols[1] = dma_display->color565(0, 255, 0);
+        cols[2] = dma_display->color565(0, 100, 255);
         cols[3] = dma_display->color565(255, 0, 255);
     } else if (countdownSelectedGame == 2) { // Pong
         cols[0] = dma_display->color565(255, 255, 255);
