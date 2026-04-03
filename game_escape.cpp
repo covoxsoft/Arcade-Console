@@ -31,14 +31,14 @@ struct Projectile {
 static Warden warden;
 static Prisoner prisoners[3];
 static Projectile projs[20];
-static int gameOverDelay = 0;
+static bool escapeGameOver = false;
 static const char* gameOverMessage = "";
 
 void escapeInit() {
     warden.x = 64;
-    warden.shotCooldown = 0;
-    warden.gasCooldown = 0;
-    warden.netCooldown = 0;
+    warden.shotCooldown = 25; // 1 sec startup delay
+    warden.gasCooldown = 25;
+    warden.netCooldown = 25;
     
     for (int i = 0; i < 3; i++) {
         prisoners[i].active = true;
@@ -46,30 +46,44 @@ void escapeInit() {
         prisoners[i].y = 50; // Above danger zone
         prisoners[i].health = 100;
         prisoners[i].netStun = 0;
-        prisoners[i].blockCooldown = 0;
+        prisoners[i].blockCooldown = 25; // 1 sec startup delay
         prisoners[i].blockActive = 0;
     }
     
     for (int i = 0; i < 20; i++) projs[i].active = false;
-    gameOverDelay = 0;
+    escapeGameOver = false;
 }
 
 void escapeLoop() {
-    if (gameOverDelay > 0) {
-        gameOverDelay--;
-        if (gameOverDelay <= 0) {
-            escapeInit();
-        } else {
-            canvas.fillScreen(0);
-            drawMenuTitle(gameOverMessage, 15, 25, 0); // slightly left for longer text
+    if (escapeGameOver) {
+        for(int i=0; i<4; i++) {
+            if (justPressedSpace(i) || justPressedEnter(i) || justPressedEsc(i)) {
+                if (justPressedEsc(i)) {
+                    currentState = STATE_GAMES_MENU;
+                    gamesMenuInit();
+                } else {
+                    escapeInit();
+                }
+                return;
+            }
+        }
+
+        canvas.fillScreen(0);
+        drawMenuTitle(gameOverMessage, 15, 25, 0);
+        
+        static int blink = 0; blink++;
+        if (blink % 20 < 10) {
+            canvas.setTextSize(1);
+            canvas.setTextColor(dma_display->color565(255, 255, 0));
+            canvas.setCursor(40, 48); canvas.print("PRESS A");
         }
         return;
     }
 
     for(int i=0; i<4; i++) {
         if (justPressedEsc(i)) {
-            currentState = STATE_MAIN_MENU;
-            menuInit();
+            currentState = STATE_GAMES_MENU;
+            gamesMenuInit();
             return;
         }
     }
@@ -164,8 +178,9 @@ void escapeLoop() {
                 moveSpeed = 1.6; // Adrenaline boost in danger zone!
             }
 
+            float climbSpeed = (prisoners[i].y < 20) ? 0.6 : 0.15;
+
             if (isCpu) {
-                float climbSpeed = (prisoners[i].y < 20) ? 0.6 : 0.15;
                 prisoners[i].y -= climbSpeed; // slowly climb
                 float closestProjY = -1;
                 float closestProjX = -1;
@@ -192,10 +207,12 @@ void escapeLoop() {
                      }
                 }
             } else {
+                if (!inputStates[pIdx].down) {
+                    prisoners[i].y -= climbSpeed; // auto climb
+                }
+                
                 if (inputStates[pIdx].left) prisoners[i].x -= moveSpeed;
                 if (inputStates[pIdx].right) prisoners[i].x += moveSpeed;
-                if (inputStates[pIdx].up) prisoners[i].y -= moveSpeed;
-                if (inputStates[pIdx].down) prisoners[i].y += moveSpeed;
                 
                 // Player Block Logic
                 if (inputStates[pIdx].space && prisoners[i].blockCooldown == 0 && prisoners[i].netStun == 0) {
@@ -242,12 +259,12 @@ void escapeLoop() {
 
     if (escapeCount > 0) {
         gameOverMessage = "PRISONERS ESCAPED!";
-        gameOverDelay = 75;
+        escapeGameOver = true;
         return;
     }
     if (deadCount == numPrisoners) {
         gameOverMessage = "WARDEN WINS!";
-        gameOverDelay = 75;
+        escapeGameOver = true;
         return;
     }
 

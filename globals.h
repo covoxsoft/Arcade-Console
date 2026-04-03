@@ -16,6 +16,7 @@ enum AppState {
     STATE_GAMES_MENU,
     STATE_GAME_OPTIONS,
     STATE_SETTINGS,
+    STATE_SPLASH_SCREEN,
     STATE_COUNTDOWN,
     STATE_PLAY_SNAKE,
     STATE_PLAY_PACMAN,
@@ -40,6 +41,7 @@ extern int puyoDifficulty;
 extern int puyoPlayers;
 extern int warlordsDifficulty;
 extern int warlordsPlayers;
+extern int warlordsPowerups;
 extern int tronSpeed;
 extern int tronTrailMode;
 extern int tronPlayers;

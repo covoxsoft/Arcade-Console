@@ -17,6 +17,7 @@ int puyoDifficulty = 1;
 int puyoPlayers = 1;
 int warlordsDifficulty = 1;
 int warlordsPlayers = 1;
+int warlordsPowerups = 1;
 int tronSpeed = 1;
 int tronTrailMode = 0;
 int tronPlayers = 1;

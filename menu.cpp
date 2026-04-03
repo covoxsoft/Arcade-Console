@@ -229,7 +229,7 @@ void gameOptionsLoop() {
     else if (selectedGameForOptions == 1) numOptions = 2; // Pacman
     else if (selectedGameForOptions == 2) numOptions = 4; // Pong
     else if (selectedGameForOptions == 3) numOptions = 3; // Puyo
-    else if (selectedGameForOptions == 4) numOptions = 3; // Warlords
+    else if (selectedGameForOptions == 4) numOptions = 4; // Warlords
     else if (selectedGameForOptions == 5) numOptions = 4; // Tron
     else if (selectedGameForOptions == 6) numOptions = 3; // Tanks
     else if (selectedGameForOptions == 7) numOptions = 2; // Escape
@@ -263,6 +263,7 @@ void gameOptionsLoop() {
         else if (selectedGameForOptions == 4) {
             if (optionsSelection == 0) { warlordsDifficulty--; if(warlordsDifficulty<0) warlordsDifficulty=0; }
             if (optionsSelection == 1) { warlordsPlayers--; if(warlordsPlayers<1) warlordsPlayers=1; }
+            if (optionsSelection == 2) { warlordsPowerups--; if(warlordsPowerups<0) warlordsPowerups=0; }
         }
         else if (selectedGameForOptions == 5) {
             if (optionsSelection == 0) { tronSpeed--; if(tronSpeed<0) tronSpeed=0; }
@@ -322,7 +323,7 @@ void gameOptionsLoop() {
             else if (selectedGameForOptions == 6) pCount = tanksPlayers;
             else if (selectedGameForOptions == 7) pCount = escapePlayers;
 
-            startCountdown(selectedGameForOptions, pCount);
+            splashInit(selectedGameForOptions, pCount);
             return;
         }
     }
@@ -365,8 +366,9 @@ void gameOptionsLoop() {
         drawOpt(0, 20, "AI LVL", diffs[puyoDifficulty]);
         sprintf(plr, "%d", puyoPlayers); drawOpt(1, 33, "PLAYERS", plr);
     } else if (selectedGameForOptions == 4) {
-        drawOpt(0, 20, "AI LVL", diffs[warlordsDifficulty]);
-        sprintf(plr, "%d", warlordsPlayers); drawOpt(1, 33, "PLAYERS", plr);
+        drawOpt(0, 18, "AI LVL", diffs[warlordsDifficulty]);
+        sprintf(plr, "%d", warlordsPlayers); drawOpt(1, 28, "PLAYERS", plr);
+        drawOpt(2, 38, "POWERUPS", warlordsPowerups ? "ON" : "OFF");
     } else if (selectedGameForOptions == 5) {
         drawOpt(0, 18, "SPEED", speeds[tronSpeed]);
         drawOpt(1, 28, "TRAIL", trailModes[tronTrailMode]);
@@ -392,6 +394,82 @@ void gameOptionsLoop() {
             drawCursorLeft(startX + 34, startY + 3, dma_display->color565(255, 255, 0));
     }
     canvas.setCursor(startX, startY); canvas.print("START");
+}
+
+int splashSelectedGame = 0;
+int splashTotalPlayers = 1;
+
+void splashInit(int selectedGame, int players) {
+    splashSelectedGame = selectedGame;
+    splashTotalPlayers = players;
+    currentState = STATE_SPLASH_SCREEN;
+}
+
+void splashLoop() {
+    if (justPressedEnter() || justPressedSpace()) {
+        startCountdown(splashSelectedGame, splashTotalPlayers);
+        return;
+    }
+    if (justPressedEsc()) {
+        currentState = STATE_GAMES_MENU;
+        gamesMenuInit();
+        return;
+    }
+
+    canvas.fillScreen(0);
+    canvas.setTextSize(1);
+    
+    const char* titles[] = {"SNAKE", "PACMAN", "PONG", "PUYO", "WARLORDS", "TRON", "TANKS", "ESCAPE"};
+    int px = 64 - (strlen(titles[splashSelectedGame]) * 6) / 2;
+    drawMenuTitle(titles[splashSelectedGame], px, 5, 15);
+
+    canvas.setTextColor(dma_display->color565(200, 200, 200));
+    if (splashSelectedGame == 0) { // Snake
+        canvas.setCursor(5, 20); canvas.print("Move: D-PAD");
+        canvas.setCursor(5, 30); canvas.print("Eat dots, grow big.");
+        canvas.setCursor(5, 40); canvas.print("Don't hit walls,");
+        canvas.setCursor(5, 50); canvas.print("yourself, or others!");
+    } else if (splashSelectedGame == 1) { // Pacman
+        canvas.setCursor(5, 20); canvas.print("Move: D-PAD");
+        canvas.setCursor(5, 30); canvas.print("Eat yellow dots.");
+        canvas.setCursor(5, 40); canvas.print("Avoid the ghosts!");
+    } else if (splashSelectedGame == 2) { // Pong
+        canvas.setCursor(5, 20); canvas.print("Move: UP / DOWN");
+        canvas.setCursor(5, 30); canvas.print("Deflect the ball");
+        canvas.setCursor(5, 40); canvas.print("past opponent");
+        canvas.setCursor(5, 50); canvas.print("to score points!");
+    } else if (splashSelectedGame == 3) { // Puyo
+        canvas.setCursor(5, 20); canvas.print("L/R: Move | UP: Rot");
+        canvas.setCursor(5, 30); canvas.print("Match 4 colors to");
+        canvas.setCursor(5, 40); canvas.print("clear. Send attacks");
+        canvas.setCursor(5, 50); canvas.print("to opponents!");
+    } else if (splashSelectedGame == 4) { // Warlords
+        canvas.setCursor(5, 20); canvas.print("Move: D-PAD");
+        canvas.setCursor(5, 30); canvas.print("Protect your king.");
+        canvas.setCursor(5, 40); canvas.print("Catch & throw ball");
+        canvas.setCursor(5, 50); canvas.print("to brake walls!");
+    } else if (splashSelectedGame == 5) { // Tron
+        canvas.setCursor(5, 20); canvas.print("Move: D-PAD");
+        canvas.setCursor(5, 30); canvas.print("Leave deadly trail.");
+        canvas.setCursor(5, 40); canvas.print("Force others to");
+        canvas.setCursor(5, 50); canvas.print("crash into walls!");
+    } else if (splashSelectedGame == 6) { // Tanks
+        canvas.setCursor(5, 20); canvas.print("Move: PAD | Fire: A");
+        canvas.setCursor(5, 30); canvas.print("Shoot opponents.");
+        canvas.setCursor(5, 40); canvas.print("Bullets bounce");
+        canvas.setCursor(5, 50); canvas.print("against walls once!");
+    } else if (splashSelectedGame == 7) { // Escape
+        canvas.setCursor(2, 20); canvas.print("Warden: L/R | Fire:A");
+        canvas.setCursor(2, 28); canvas.print("Gas:B | Net:X");
+        canvas.setCursor(2, 40); canvas.print("Prisoner: PAD | Move");
+        canvas.setCursor(2, 48); canvas.print("Block: A (cd:20s)");
+    }
+
+    static int blink = 0; blink++;
+    if (blink % 20 < 10) {
+        canvas.setTextColor(dma_display->color565(255, 255, 0));
+        canvas.setCursor(33, 56); canvas.print("PRESS START");
+    }
 }
 
 int countdownSelectedGame = 0;

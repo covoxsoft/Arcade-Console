@@ -8,6 +8,9 @@ void gamesMenuLoop();
 void gameOptionsInit(int gameIndex);
 void gameOptionsLoop();
 
+void splashInit(int selectedGame, int players);
+void splashLoop();
+
 void startCountdown(int selectedGame, int players);
 void countdownLoop();
 
