@@ -16,6 +16,7 @@ enum AppState {
     STATE_GAMES_MENU,
     STATE_GAME_OPTIONS,
     STATE_SETTINGS,
+    STATE_SPLASH_SCREEN,
     STATE_COUNTDOWN,
     STATE_PLAY_SNAKE,
     STATE_PLAY_PACMAN,
@@ -23,7 +24,8 @@ enum AppState {
     STATE_PLAY_PUYO,
     STATE_PLAY_WARLORDS,
     STATE_PLAY_TRON,
-    STATE_PLAY_TANKS
+    STATE_PLAY_TANKS,
+    STATE_PLAY_ESCAPE
 };
 
 extern AppState currentState;
@@ -39,10 +41,12 @@ extern int puyoDifficulty;
 extern int puyoPlayers;
 extern int warlordsDifficulty;
 extern int warlordsPlayers;
+extern int warlordsPowerups;
 extern int tronSpeed;
 extern int tronTrailMode;
 extern int tronPlayers;
 extern int tanksDifficulty;
 extern int tanksPlayers;
+extern int escapePlayers;
 
 void renderToMatrix();

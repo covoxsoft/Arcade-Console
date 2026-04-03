@@ -10,6 +10,7 @@
 #include "game_warlords.h"
 #include "game_tron.h"
 #include "game_tanks.h"
+#include "game_escape.h"
 
 uint8_t pinR1  = 42, pinG1  = 41, pinB1  = 40;
 uint8_t pinR2  = 38, pinG2  = 39, pinB2  = 37;
@@ -69,6 +70,7 @@ void loop() {
             case STATE_GAMES_MENU: gamesMenuLoop(); break;
             case STATE_GAME_OPTIONS: gameOptionsLoop(); break;
             case STATE_SETTINGS: settingsLoop(); break;
+            case STATE_SPLASH_SCREEN: splashLoop(); break;
             case STATE_COUNTDOWN: countdownLoop(); break;
             case STATE_PLAY_SNAKE: snakeLoop(); break;
             case STATE_PLAY_PACMAN: pacmanLoop(); break;
@@ -77,6 +79,7 @@ void loop() {
             case STATE_PLAY_WARLORDS: warlordsLoop(); break;
             case STATE_PLAY_TRON: tronLoop(); break;
             case STATE_PLAY_TANKS: tanksLoop(); break;
+            case STATE_PLAY_ESCAPE: escapeLoop(); break;
         }
         
         renderToMatrix();

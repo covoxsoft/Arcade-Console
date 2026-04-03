@@ -75,11 +75,14 @@ void snakeLoop() {
         }
         canvas.fillScreen(0);
         canvas.drawRect(34, 24, 60, 16, dma_display->color565(255,255,255));
-        canvas.setCursor(38, 28);
-        if (aliveCount == 0) { canvas.setTextColor(dma_display->color565(255,255,255), 0); canvas.print(" GAME OVER "); }
-        else { 
+        if (aliveCount == 0) { 
+            canvas.setCursor(37, 28);
+            canvas.setTextColor(dma_display->color565(255,255,255), 0); 
+            canvas.print("GAME OVER"); 
+        } else { 
+            canvas.setCursor(38, 28);
             canvas.setTextColor(s[lastAlive].color, 0); 
-            canvas.print(" P"); canvas.print(lastAlive+1); canvas.print(" WINS "); 
+            canvas.print("P"); canvas.print(lastAlive+1); canvas.print(" WINS"); 
         }
         return;
     }
