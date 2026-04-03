@@ -67,21 +67,38 @@ void pongLoop() {
     if (playerY < 0) playerY = 0;
     if (playerY > 64 - 16) playerY = 64 - 16;
 
-    if (millis() > pongCooldown) {
-        // AI Movement (simple tracking with delay)
-        int trackSpeed = pongDifficulty + 1;
-        if (ballDX > 0) {
-            float aiCenter = aiY + 8;
-            if (aiCenter < ballY - 2) aiY += trackSpeed;
-            else if (aiCenter > ballY + 2) aiY -= trackSpeed;
+    // Input Player 2
+    if (pongPlayers == 2) {
+        static int p2lastSlider = -1;
+        if (inputStates[1].sliderVal != p2lastSlider) {
+            aiY = ((100 - inputStates[1].sliderVal) * (64 - 16)) / 100;
+            p2lastSlider = inputStates[1].sliderVal;
         } else {
-            if (pongDifficulty > 0) {
-                if (aiY + 8 < 32) aiY++;
-                else if (aiY + 8 > 32) aiY--;
-            }
+            if (inputStates[1].up) aiY -= 2;
+            if (inputStates[1].down) aiY += 2;
         }
         if (aiY < 0) aiY = 0;
         if (aiY > 64 - 16) aiY = 64 - 16;
+    }
+
+
+    if (millis() > pongCooldown) {
+        // AI Movement (simple tracking with delay)
+        if (pongPlayers == 1) {
+            int trackSpeed = pongDifficulty + 1;
+            if (ballDX > 0) {
+                float aiCenter = aiY + 8;
+                if (aiCenter < ballY - 2) aiY += trackSpeed;
+                else if (aiCenter > ballY + 2) aiY -= trackSpeed;
+            } else {
+                if (pongDifficulty > 0) {
+                    if (aiY + 8 < 32) aiY++;
+                    else if (aiY + 8 > 32) aiY--;
+                }
+            }
+            if (aiY < 0) aiY = 0;
+            if (aiY > 64 - 16) aiY = 64 - 16;
+        }
 
         // Ball movement
         ballX += ballDX;

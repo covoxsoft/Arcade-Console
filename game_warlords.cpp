@@ -35,14 +35,14 @@ void warlordsInit() {
 }
 
 void warlordsLoop() {
-    if (justPressedEsc()) { currentState = STATE_GAMES_MENU; gamesMenuInit(); return; }
+    if (justPressedEsc(0)) { currentState = STATE_GAMES_MENU; gamesMenuInit(); return; }
 
     int aliveCount = 0;
     int lastAlive = -1;
     for(int i=0; i<4; i++) { if (!wl[i].dead) { aliveCount++; lastAlive = i; } }
     
     if (aliveCount <= 1) {
-        if (justPressedSpace() || justPressedEnter()) { warlordsInit(); return; }
+        if (justPressedSpace(0) || justPressedEnter(0) || justPressedSpace(1) || justPressedEnter(1)) { warlordsInit(); return; }
         canvas.fillRect(34, 24, 60, 16, 0);
         canvas.setCursor(38, 28);
         if (aliveCount == 0) { canvas.setTextColor(dma_display->color565(255,255,255), 0); canvas.print(" DRAW! "); }
@@ -55,17 +55,26 @@ void warlordsLoop() {
     float maxSpeed = 1.0f + warlordsDifficulty * 0.3f;
     if (speedMulti > maxSpeed) speedMulti = maxSpeed;
 
-    // P1 Movement
-    if (inputState.left && wl[0].paddlePos > 4) wl[0].paddlePos-=2;
-    if (inputState.right && wl[0].paddlePos < 60) wl[0].paddlePos+=2;
-
-    // CPU Movement
-    for(int i=1; i<4; i++) {
+    // Player & CPU Movement
+    for(int i=0; i<4; i++) {
         if (wl[i].dead) continue;
-        float target = (i < 2) ? (wball.x - 32) : wball.y;
-        float amt = (1.0f + warlordsDifficulty*0.5f) * speedMulti * 1.5f;
-        if (wl[i].paddlePos < target - 2) wl[i].paddlePos += amt;
-        if (wl[i].paddlePos > target + 2) wl[i].paddlePos -= amt;
+
+        if (warlordsPlayers > i) {
+            // human controlled
+            if (i < 2) {
+                if (inputStates[i].left && wl[i].paddlePos > 4) wl[i].paddlePos-=2;
+                if (inputStates[i].right && wl[i].paddlePos < 60) wl[i].paddlePos+=2;
+            } else {
+                if (inputStates[i].up && wl[i].paddlePos > 4) wl[i].paddlePos-=2;
+                if (inputStates[i].down && wl[i].paddlePos < 60) wl[i].paddlePos+=2;
+            }
+        } else {
+            // CPU controlled
+            float target = (i < 2) ? (wball.x - 32) : wball.y;
+            float amt = (1.0f + warlordsDifficulty*0.5f) * speedMulti * 1.5f;
+            if (wl[i].paddlePos < target - 2) wl[i].paddlePos += amt;
+            if (wl[i].paddlePos > target + 2) wl[i].paddlePos -= amt;
+        }
     }
 
     wball.x += wball.dx * speedMulti; 

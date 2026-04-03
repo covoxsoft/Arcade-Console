@@ -16,8 +16,8 @@ enum AppState {
     STATE_GAMES_MENU,
     STATE_GAME_OPTIONS,
     STATE_SETTINGS,
+    STATE_COUNTDOWN,
     STATE_PLAY_SNAKE,
-    STATE_PLAY_DOOM,
     STATE_PLAY_PACMAN,
     STATE_PLAY_PONG,
     STATE_PLAY_PUYO,
@@ -30,14 +30,19 @@ extern AppState currentState;
 
 extern int gameInterval;
 extern int snakeSpeed;
-extern int doomDifficulty;
+extern int snakePlayers;
 extern int pacmanStartLevel;
 extern int pongDifficulty;
 extern int pongPoints;
+extern int pongPlayers;
 extern int puyoDifficulty;
+extern int puyoPlayers;
 extern int warlordsDifficulty;
+extern int warlordsPlayers;
 extern int tronSpeed;
 extern int tronTrailMode;
+extern int tronPlayers;
 extern int tanksDifficulty;
+extern int tanksPlayers;
 
 void renderToMatrix();

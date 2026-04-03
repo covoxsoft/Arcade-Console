@@ -142,7 +142,7 @@ void puyoSpawn(uint8_t grid[12][6], PlayerState &ps) {
     }
 }
 
-void updatePuyoPlayer(uint8_t grid[12][6], PlayerState &ps, bool isAI) {
+void updatePuyoPlayer(uint8_t grid[12][6], PlayerState &ps, bool isAI, int playerIdx = 0) {
     if (ps.state == PlayerState::PS_DEAD) return;
 
     if (ps.state == PlayerState::PS_GRAVITY) {
@@ -202,12 +202,12 @@ void updatePuyoPlayer(uint8_t grid[12][6], PlayerState &ps, bool isAI) {
                 }
             }
         } else {
-            if (justPressedLeft() && !puyoIsCollision(grid, ps.x-1, ps.y, ps.rot)) ps.x--;
-            if (justPressedRight() && !puyoIsCollision(grid, ps.x+1, ps.y, ps.rot)) ps.x++;
-            if (justPressedSpace() || justPressedEnter()) {
+            if (justPressedLeft(playerIdx) && !puyoIsCollision(grid, ps.x-1, ps.y, ps.rot)) ps.x--;
+            if (justPressedRight(playerIdx) && !puyoIsCollision(grid, ps.x+1, ps.y, ps.rot)) ps.x++;
+            if (justPressedSpace(playerIdx) || justPressedEnter(playerIdx)) {
                 if (!puyoIsCollision(grid, ps.x, ps.y, (ps.rot+1)%4)) ps.rot = (ps.rot+1)%4;
             }
-            if (inputState.down) ps.fallSpeed = 50;
+            if (inputStates[playerIdx].down) ps.fallSpeed = 50;
             else ps.fallSpeed = 500;
         }
 
@@ -257,7 +257,7 @@ void puyoDrawBoard(uint8_t grid[12][6], PlayerState &ps, int offsetX, int offset
 }
 
 void puyoLoop() {
-    if (justPressedEsc()) {
+    if (justPressedEsc(0)) {
         currentState = STATE_GAMES_MENU;
         gamesMenuInit();
         return;
@@ -280,8 +280,8 @@ void puyoLoop() {
         return;
     }
 
-    updatePuyoPlayer(p1Grid, p1, false);
-    updatePuyoPlayer(aiGrid, aiState, true);
+    updatePuyoPlayer(p1Grid, p1, false, 0);
+    updatePuyoPlayer(aiGrid, aiState, (puyoPlayers == 1), 1);
 
     canvas.fillScreen(0);
     puyoDrawBoard(p1Grid, p1, 6, 2);
@@ -291,15 +291,19 @@ void puyoLoop() {
     canvas.setTextColor(dma_display->color565(150, 150, 150), 0);
     canvas.setCursor(58, 6); canvas.print("VS");
 
-    // CPU opponent sprite (Bean Machine style)
-    uint16_t cpuCol = dma_display->color565(200, 100, 50);
-    uint16_t eyeCol = dma_display->color565(0, 0, 0);
-    canvas.fillCircle(64, 25, 6, cpuCol);
-    canvas.drawPixel(62, 23, eyeCol);
-    canvas.drawPixel(66, 23, eyeCol);
-    canvas.drawLine(61, 21, 63, 22, eyeCol); // eyebrow
-    canvas.drawLine(67, 21, 65, 22, eyeCol); // eyebrow
-    canvas.drawLine(62, 28, 66, 28, eyeCol); // mouth
+    if (puyoPlayers == 1) {
+        // CPU opponent sprite (Bean Machine style)
+        uint16_t cpuCol = dma_display->color565(200, 100, 50);
+        uint16_t eyeCol = dma_display->color565(0, 0, 0);
+        canvas.fillCircle(64, 25, 6, cpuCol);
+        canvas.drawPixel(62, 23, eyeCol);
+        canvas.drawPixel(66, 23, eyeCol);
+        canvas.drawLine(61, 21, 63, 22, eyeCol); // eyebrow
+        canvas.drawLine(67, 21, 65, 22, eyeCol); // eyebrow
+        canvas.drawLine(62, 28, 66, 28, eyeCol); // mouth
+    } else {
+        canvas.setCursor(58, 25); canvas.print("P2");
+    }
     
     // Scores
     canvas.setTextColor(dma_display->color565(0, 200, 255), 0);
@@ -307,6 +311,7 @@ void puyoLoop() {
     canvas.setCursor(44, 52); canvas.print(p1.score);
     
     canvas.setTextColor(dma_display->color565(255, 100, 100), 0);
-    canvas.setCursor(70, 42); canvas.print("CPU");
+    canvas.setCursor(70, 42); 
+    if(puyoPlayers == 1) canvas.print("CPU"); else canvas.print("P2");
     canvas.setCursor(70, 52); canvas.print(aiState.score);
 }

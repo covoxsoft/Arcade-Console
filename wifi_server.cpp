@@ -9,7 +9,103 @@ const char psk[] = "5d807b671b08c3d7a4771b2d66d21425d861f299a879d2a7161ab738d701
 
 WebServer server(80);
 
+
 void handleRoot() {
+  static const char startHtml[] PROGMEM = R"=====(
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Covox Arcade Start</title>
+  <meta name='viewport' content='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, viewport-fit=cover'>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    body {
+      background-color: #111;
+      color: #fff;
+      font-family: 'Press Start 2P', cursive;
+      text-align: center;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    h1 {
+      margin-bottom: 50px;
+      font-size: 36px;
+      line-height: 1.5;
+    }
+    .covox { color: #b026ff; text-shadow: 4px 4px 0 #550080; } /* Paars */
+    .arcade { color: #00ffff; text-shadow: 4px 4px 0 #008080; } /* Cyanish */
+    .btn {
+      display: block;
+      margin: 15px auto;
+      padding: 20px 10px;
+      width: 85%;
+      max-width: 320px;
+      background: #222;
+      border: 4px solid #fff;
+      color: #fff;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 14px;
+      text-decoration: none;
+      text-transform: uppercase;
+      box-shadow: 4px 4px 0 #000;
+      transition: transform 0.1s;
+    }
+    .btn:active {
+      transform: translate(4px, 4px);
+      box-shadow: 0 0 0 #000;
+    }
+    .btn-p1 { border-color: #ff3333; color: #ff3333; }
+    .btn-p2 { border-color: #3333ff; color: #3333ff; }
+    .btn-p3 { border-color: #33ff33; color: #33ff33; }
+    .btn-p4 { border-color: #ffff33; color: #ffff33; }
+    .btn-set { border-color: #aaaaaa; color: #aaaaaa; margin-top: 40px; }
+  </style>
+</head>
+<body>
+  <h1><span class="covox">COVOX</span><br><span class="arcade">ARCADE</span></h1>
+  <a href="/controller?p=1" class="btn btn-p1">Join Player 1</a>
+  <a href="/controller?p=2" class="btn btn-p2">Join Player 2</a>
+  <a href="/controller?p=3" class="btn btn-p3">Join Player 3</a>
+  <a href="/controller?p=4" class="btn btn-p4">Join Player 4</a>
+  <a href="/settings" class="btn btn-set">Settings</a>
+</body>
+</html>
+  )=====";
+  server.send(200, "text/html", startHtml);
+}
+
+void handleSettings() {
+  static const char settingsHtml[] PROGMEM = R"=====(
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Covox Arcade Settings</title>
+  <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    body { background-color: #111; color: #fff; font-family: 'Press Start 2P', cursive; text-align: center; }
+    h1 { color: #aaaaaa; margin-top: 40px; }
+    p { line-height: 1.8; font-size: 12px; }
+    .btn { display: inline-block; margin-top: 30px; padding: 15px 20px; border: 4px solid #fff; color: #fff; text-decoration: none; text-transform: uppercase; background: #222; }
+  </style>
+</head>
+<body>
+  <h1>Settings</h1>
+  <p>Settings form coming soon...</p>
+  <a href="/" class="btn">Back</a>
+</body>
+</html>
+  )=====";
+  server.send(200, "text/html", settingsHtml);
+}
+
+void handleController() {
   static const char html[] PROGMEM = R"=====(
   <!DOCTYPE html>
   <html><head><title>Arcade Controller</title>
@@ -106,8 +202,11 @@ void handleRoot() {
       </div>
     </div>
     <script>
+      const urlParams = new URLSearchParams(window.location.search);
+      const pId = urlParams.get('p') || '1';
+      
       function st(k, s, el){ 
-          fetch('/input?k='+k+'&s='+s, {cache:'no-store'}); 
+          fetch('/input?p='+pId+'&k='+k+'&s='+s, {cache:'no-store'}); 
           if(el) { if(s) el.classList.add('active'); else el.classList.remove('active'); }
       }
       
@@ -115,7 +214,7 @@ void handleRoot() {
       function sl(v) {
           if(Date.now() - thT < 50) return;
           thT = Date.now();
-          fetch('/slider?v='+v, {cache:'no-store'});
+          fetch('/slider?p='+pId+'&v='+v, {cache:'no-store'});
       }
       
       let ts = document.getElementById('touch-slider');
@@ -225,17 +324,20 @@ void handleRoot() {
 
 void handleInput() {
   if (server.hasArg("k") && server.hasArg("s")) {
+    int p = 0;
+    if (server.hasArg("p")) p = server.arg("p").toInt() - 1;
+    if (p < 0 || p > 3) p = 0;
     String k = server.arg("k");
     bool s = (server.arg("s") == "1");
     
-    if (k == "u") inputState.up = s;
-    if (k == "d") inputState.down = s;
-    if (k == "l") inputState.left = s;
-    if (k == "r") inputState.right = s;
-    if (k == "sp") inputState.space = s;
-    if (k == "en") inputState.enter = s;
-    if (k == "ct") inputState.ctrl = s;
-    if (k == "es") inputState.esc = s;
+    if (k == "u") inputStates[p].up = s;
+    if (k == "d") inputStates[p].down = s;
+    if (k == "l") inputStates[p].left = s;
+    if (k == "r") inputStates[p].right = s;
+    if (k == "sp") inputStates[p].space = s;
+    if (k == "en") inputStates[p].enter = s;
+    if (k == "ct") inputStates[p].ctrl = s;
+    if (k == "es") inputStates[p].esc = s;
   }
   server.send(200, "text/plain", "ok");
 }
@@ -246,7 +348,10 @@ void handleState() {
 
 void handleSlider() {
   if (server.hasArg("v")) {
-     inputState.sliderVal = server.arg("v").toInt(); 
+     int p = 0;
+     if (server.hasArg("p")) p = server.arg("p").toInt() - 1;
+     if (p < 0 || p > 3) p = 0;
+     inputStates[p].sliderVal = server.arg("v").toInt(); 
   }
   server.send(200, "text/plain", "ok");
 }
@@ -261,6 +366,8 @@ void setupWifiAndServer() {
   Serial.print("WiFi Connected! IP Address: ");
   Serial.println(WiFi.localIP());
   server.on("/", handleRoot);
+  server.on("/controller", handleController);
+  server.on("/settings", handleSettings);
   server.on("/input", handleInput);
   server.on("/state", handleState);
   server.on("/slider", handleSlider);

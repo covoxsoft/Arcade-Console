@@ -15,6 +15,8 @@ struct Tank {
     float x, y;
     float angle;
     bool isDead;
+    bool active;
+    bool isCpu;
     unsigned long lastFire;
     TankBullet bullets[3];
     uint16_t color;
@@ -23,7 +25,7 @@ struct Tank {
     float avoidAngle;
 };
 
-Tank tk1, tk2;
+Tank tk[4];
 
 bool isTankWall(float x, float y) {
     if (x < 1 || x > 126 || y < 1 || y > 62) return true;
@@ -36,37 +38,51 @@ bool isTankWall(float x, float y) {
 }
 
 void tanksInit() {
-    tk1.x = 10; tk1.y = 32; tk1.angle = 0; tk1.isDead = false; tk1.lastFire = 0; tk1.score = 0;
-    tk1.color = dma_display->color565(0, 200, 255);
-    for(int i=0; i<3; i++) tk1.bullets[i].active = false;
-    tk1.avoidTicks = 0;
+    for(int i=0; i<4; i++) {
+        tk[i].isDead = false; tk[i].lastFire = 0; tk[i].score = 0; tk[i].avoidTicks = 0;
+        for(int j=0; j<3; j++) tk[i].bullets[j].active = false;
+        tk[i].active = false;
+        tk[i].isCpu = false;
+    }
+    
+    // P1
+    tk[0].x = 10; tk[0].y = 32; tk[0].angle = 0; tk[0].active = true;
+    tk[0].color = dma_display->color565(0, 200, 255);
+    
+    // CPU/P2
+    tk[1].x = 118; tk[1].y = 32; tk[1].angle = PI; tk[1].active = true;
+    tk[1].isCpu = (tanksPlayers < 2);
+    tk[1].color = dma_display->color565(255, 100, 100);
+    
+    // P3
+    tk[2].x = 64; tk[2].y = 10; tk[2].angle = PI/2; tk[2].active = (tanksPlayers >= 3);
+    tk[2].color = dma_display->color565(0, 255, 0);
 
-    tk2.x = 118; tk2.y = 32; tk2.angle = PI; tk2.isDead = false; tk2.lastFire = 0; tk2.score = 0;
-    tk2.color = dma_display->color565(255, 100, 100);
-    for(int i=0; i<3; i++) tk2.bullets[i].active = false;
-    tk2.avoidTicks = 0;
+    // P4
+    tk[3].x = 64; tk[3].y = 54; tk[3].angle = -PI/2; tk[3].active = (tanksPlayers >= 4);
+    tk[3].color = dma_display->color565(255, 0, 255);
 }
 
-void fireTank(Tank &tk) {
-    if (millis() - tk.lastFire < 500) return;
+void fireTank(Tank &tUser) {
+    if (millis() - tUser.lastFire < 500) return;
     for(int i=0; i<3; i++) {
-        if (!tk.bullets[i].active) {
-            tk.bullets[i].x = tk.x + cos(tk.angle)*4.0f;
-            tk.bullets[i].y = tk.y + sin(tk.angle)*4.0f;
-            tk.bullets[i].dx = cos(tk.angle)*2.0f;
-            tk.bullets[i].dy = sin(tk.angle)*2.0f;
-            // Prevent spawning inside a wall
-            if (!isTankWall(tk.bullets[i].x, tk.bullets[i].y)) {
-                tk.bullets[i].active = true;
-                tk.bullets[i].bounces = 0;
-                tk.lastFire = millis();
+        if (!tUser.bullets[i].active) {
+            tUser.bullets[i].x = tUser.x + cos(tUser.angle)*4.0f;
+            tUser.bullets[i].y = tUser.y + sin(tUser.angle)*4.0f;
+            tUser.bullets[i].dx = cos(tUser.angle)*2.0f;
+            tUser.bullets[i].dy = sin(tUser.angle)*2.0f;
+            if (!isTankWall(tUser.bullets[i].x, tUser.bullets[i].y)) {
+                tUser.bullets[i].active = true;
+                tUser.bullets[i].bounces = 0;
+                tUser.lastFire = millis();
                 break;
             }
         }
     }
 }
 
-void updateTankBullets(Tank &owner, Tank &enemy) {
+void updateTankBullets(int ownerIdx) {
+    Tank &owner = tk[ownerIdx];
     for(int i=0; i<3; i++) {
         if (owner.bullets[i].active) {
             float nx = owner.bullets[i].x + owner.bullets[i].dx;
@@ -91,7 +107,6 @@ void updateTankBullets(Tank &owner, Tank &enemy) {
                 nx = owner.bullets[i].x + owner.bullets[i].dx;
                 ny = owner.bullets[i].y + owner.bullets[i].dy;
                 
-                // Absolute dead-reckoning fail-safe if the bounce didn't get us out
                 if (isTankWall(nx, ny)) {
                     owner.bullets[i].active = false; continue;
                 }
@@ -100,14 +115,14 @@ void updateTankBullets(Tank &owner, Tank &enemy) {
             owner.bullets[i].x = nx; 
             owner.bullets[i].y = ny;
             
-            if (nx >= enemy.x-3 && nx <= enemy.x+3 && ny >= enemy.y-3 && ny <= enemy.y+3) {
-                enemy.isDead = true; 
-                owner.bullets[i].active = false;
-            }
-            if (nx >= owner.x-3 && nx <= owner.x+3 && ny >= owner.y-3 && ny <= owner.y+3) {
-                if (owner.bullets[i].bounces > 0) {
-                     owner.isDead = true; 
-                     owner.bullets[i].active = false;
+            for(int j=0; j<4; j++) {
+                if (tk[j].active && !tk[j].isDead) {
+                    if (nx >= tk[j].x-3 && nx <= tk[j].x+3 && ny >= tk[j].y-3 && ny <= tk[j].y+3) {
+                        if (ownerIdx != j || owner.bullets[i].bounces > 0) {
+                            tk[j].isDead = true; 
+                            owner.bullets[i].active = false;
+                        }
+                    }
                 }
             }
         }
@@ -115,97 +130,107 @@ void updateTankBullets(Tank &owner, Tank &enemy) {
 }
 
 void tanksLoop() {
-    if (justPressedEsc()) { currentState = STATE_GAMES_MENU; gamesMenuInit(); return; }
+    if (justPressedEsc(0)) { currentState = STATE_GAMES_MENU; gamesMenuInit(); return; }
     
-    if (tk1.isDead || tk2.isDead) {
-        if (justPressedSpace() || justPressedEnter()) { tanksInit(); return; }
+    int aliveCount = 0;
+    int activeCount = 0;
+    int lastAlive = -1;
+    for(int i=0; i<4; i++) {
+        if (tk[i].active) {
+            activeCount++;
+            if (!tk[i].isDead) { aliveCount++; lastAlive = i; }
+        }
+    }
+
+    if (aliveCount <= 1 && activeCount > 1) {
+        if (justPressedSpace(0) || justPressedEnter(0) || justPressedSpace(1) || justPressedEnter(1)) { tanksInit(); return; }
         canvas.fillRect(34, 24, 60, 16, 0);
         canvas.drawRect(34, 24, 60, 16, dma_display->color565(255,255,255));
         canvas.setCursor(38, 28);
-        if (tk1.isDead && tk2.isDead) { canvas.setTextColor(dma_display->color565(255,255,255), 0); canvas.print(" DRAW! "); }
-        else if (tk2.isDead) { canvas.setTextColor(tk1.color, 0); canvas.print("P1 WINS"); }
-        else { canvas.setTextColor(tk2.color, 0); canvas.print("CPU WINS"); }
+        if (aliveCount == 0) { canvas.setTextColor(dma_display->color565(255,255,255), 0); canvas.print(" DRAW! "); }
+        else { 
+            canvas.setTextColor(tk[lastAlive].color, 0); 
+            if(tk[lastAlive].isCpu) canvas.print("CPU WINS"); 
+            else { canvas.print("P"); canvas.print(lastAlive+1); canvas.print(" WINS"); }
+        }
         return;
     }
 
-    if (inputState.left) tk1.angle -= 0.15f;
-    if (inputState.right) tk1.angle += 0.15f;
-    if (inputState.up) {
-        float nx = tk1.x + cos(tk1.angle)*1.0f;
-        float ny = tk1.y + sin(tk1.angle)*1.0f;
-        if (!isTankWall(nx, ny)) { tk1.x = nx; tk1.y = ny; }
-    }
-    if (inputState.down) {
-        float nx = tk1.x - cos(tk1.angle)*1.0f;
-        float ny = tk1.y - sin(tk1.angle)*1.0f;
-        if (!isTankWall(nx, ny)) { tk1.x = nx; tk1.y = ny; }
-    }
-    if (justPressedSpace() || justPressedEnter()) fireTank(tk1);
-
-    // AI Tank
-    float distSq = (tk1.x - tk2.x)*(tk1.x - tk2.x) + (tk1.y - tk2.y)*(tk1.y - tk2.y);
-    float targetAngle = atan2(tk1.y - tk2.y, tk1.x - tk2.x);
-    
-    // Override target angle if we are in avoid mode
-    if (tk2.avoidTicks > 0) {
-        tk2.avoidTicks--;
-        targetAngle = tk2.avoidAngle;
-    }
-
-    float angleDiff = targetAngle - tk2.angle;
-    while(angleDiff > PI) angleDiff -= 2*PI;
-    while(angleDiff < -PI) angleDiff += 2*PI;
-    
-    float turnSpd = 0.05f + tanksDifficulty*0.05f;
-    if (angleDiff > turnSpd) tk2.angle += turnSpd;
-    else if (angleDiff < -turnSpd) tk2.angle -= turnSpd;
-
-    // Shoot logic (only fire if looking roughly at player, and NOT trying to avoid a wall, and has Line of Sight)
-    if (abs(angleDiff) < 0.3f && tk2.avoidTicks == 0 && distSq < 4000) {
-        float sx = tk2.x, sy = tk2.y;
-        float ddx = cos(tk2.angle); float ddy = sin(tk2.angle);
-        bool hitWall = false;
-        // Raycast to verify LOS to player, preventing shooting into the center block pointlessly
-        for(int step=0; step<60; step++) {
-            sx += ddx; sy += ddy;
-            if(isTankWall(sx, sy)) { hitWall = true; break; }
-            if(abs(sx - tk1.x) < 4 && abs(sy - tk1.y) < 4) break; 
+    for (int i=0; i<4; i++) {
+        if (tk[i].active && !tk[i].isDead && !tk[i].isCpu) {
+            if (inputStates[i].left) tk[i].angle -= 0.15f;
+            if (inputStates[i].right) tk[i].angle += 0.15f;
+            if (inputStates[i].up) {
+                float nx = tk[i].x + cos(tk[i].angle)*1.0f;
+                float ny = tk[i].y + sin(tk[i].angle)*1.0f;
+                if (!isTankWall(nx, ny)) { tk[i].x = nx; tk[i].y = ny; }
+            }
+            if (inputStates[i].down) {
+                float nx = tk[i].x - cos(tk[i].angle)*1.0f;
+                float ny = tk[i].y - sin(tk[i].angle)*1.0f;
+                if (!isTankWall(nx, ny)) { tk[i].x = nx; tk[i].y = ny; }
+            }
+            if (justPressedSpace(i) || justPressedEnter(i)) fireTank(tk[i]);
         }
-        if (!hitWall && random((3 - tanksDifficulty)*10) == 0) fireTank(tk2);
     }
-    
-    // Move logic
-    if (abs(angleDiff) < 0.5f) { 
-        float nx = tk2.x + cos(tk2.angle)*0.8f;
-        float ny = tk2.y + sin(tk2.angle)*0.8f;
-        if (!isTankWall(nx, ny)) { 
-            tk2.x = nx; tk2.y = ny; 
-        } else {
-            // Hit a wall! Start evasive maneuver instead of getting stuck
-            if (tk2.avoidTicks == 0) {
-                tk2.avoidTicks = 60 + random(60); // Commit to avoidance for ~2 to 4 seconds
-                
-                float testAng1 = tk2.angle + PI/2.0f;
-                float testAng2 = tk2.angle - PI/2.0f;
-                bool ok1 = !isTankWall(tk2.x + cos(testAng1)*6.0f, tk2.y + sin(testAng1)*6.0f);
-                bool ok2 = !isTankWall(tk2.x + cos(testAng2)*6.0f, tk2.y + sin(testAng2)*6.0f);
-                
-                if (ok1 && !ok2) tk2.avoidAngle = testAng1;
-                else if (ok2 && !ok1) tk2.avoidAngle = testAng2;
-                else tk2.avoidAngle = (random(2)==0) ? testAng1 : testAng2;
+
+    // AI Tank (only tk[1] can be AI, and only if 1 player)
+    if (tk[1].active && tk[1].isCpu && !tk[1].isDead && !tk[0].isDead) {
+        float distSq = (tk[0].x - tk[1].x)*(tk[0].x - tk[1].x) + (tk[0].y - tk[1].y)*(tk[0].y - tk[1].y);
+        float targetAngle = atan2(tk[0].y - tk[1].y, tk[0].x - tk[1].x);
+        
+        if (tk[1].avoidTicks > 0) {
+            tk[1].avoidTicks--;
+            targetAngle = tk[1].avoidAngle;
+        }
+
+        float angleDiff = targetAngle - tk[1].angle;
+        while(angleDiff > PI) angleDiff -= 2*PI;
+        while(angleDiff < -PI) angleDiff += 2*PI;
+        
+        float turnSpd = 0.05f + tanksDifficulty*0.05f;
+        if (angleDiff > turnSpd) tk[1].angle += turnSpd;
+        else if (angleDiff < -turnSpd) tk[1].angle -= turnSpd;
+
+        if (abs(angleDiff) < 0.3f && tk[1].avoidTicks == 0 && distSq < 4000) {
+            float sx = tk[1].x, sy = tk[1].y;
+            float ddx = cos(tk[1].angle); float ddy = sin(tk[1].angle);
+            bool hitWall = false;
+            for(int step=0; step<60; step++) {
+                sx += ddx; sy += ddy;
+                if(isTankWall(sx, sy)) { hitWall = true; break; }
+                if(abs(sx - tk[0].x) < 4 && abs(sy - tk[0].y) < 4) break; 
+            }
+            if (!hitWall && random((3 - tanksDifficulty)*10) == 0) fireTank(tk[1]);
+        }
+        
+        if (abs(angleDiff) < 0.5f) { 
+            float nx = tk[1].x + cos(tk[1].angle)*0.8f;
+            float ny = tk[1].y + sin(tk[1].angle)*0.8f;
+            if (!isTankWall(nx, ny)) { 
+                tk[1].x = nx; tk[1].y = ny; 
             } else {
-                // If we hit a wall WHILE already in avoid mode, we ONLY pick a new bounce angle 
-                // if we have actually finished turning towards our current avoidAngle.
-                // Otherwise we would spam avoidAngle rotation every frame because we haven't turned yet!
-                if (abs(angleDiff) < 0.3f) {
-                    tk2.avoidAngle += PI/2.0f;
+                if (tk[1].avoidTicks == 0) {
+                    tk[1].avoidTicks = 60 + random(60);
+                    float testAng1 = tk[1].angle + PI/2.0f;
+                    float testAng2 = tk[1].angle - PI/2.0f;
+                    bool ok1 = !isTankWall(tk[1].x + cos(testAng1)*6.0f, tk[1].y + sin(testAng1)*6.0f);
+                    bool ok2 = !isTankWall(tk[1].x + cos(testAng2)*6.0f, tk[1].y + sin(testAng2)*6.0f);
+                    if (ok1 && !ok2) tk[1].avoidAngle = testAng1;
+                    else if (ok2 && !ok1) tk[1].avoidAngle = testAng2;
+                    else tk[1].avoidAngle = (random(2)==0) ? testAng1 : testAng2;
+                } else {
+                    if (abs(angleDiff) < 0.3f) tk[1].avoidAngle += PI/2.0f;
                 }
             }
         }
     }
 
-    updateTankBullets(tk1, tk2);
-    updateTankBullets(tk2, tk1);
+    for (int i=0; i<4; i++) {
+        if (tk[i].active && !tk[i].isDead) {
+            updateTankBullets(i);
+        }
+    }
 
     canvas.fillScreen(0);
     uint16_t wCol = dma_display->color565(100,100,100);
@@ -214,15 +239,16 @@ void tanksLoop() {
     canvas.fillRect(28,10,9,11,wCol); canvas.fillRect(28,44,9,11,wCol);
     canvas.fillRect(92,10,9,11,wCol); canvas.fillRect(92,44,9,11,wCol);
     
-    auto drawTank = [](Tank &tk, uint16_t col) {
-        if (tk.isDead) return;
-        canvas.fillRect(tk.x-2, tk.y-2, 5, 5, col);
-        canvas.drawLine(tk.x, tk.y, tk.x+cos(tk.angle)*4, tk.y+sin(tk.angle)*4, dma_display->color565(255,255,0));
+    auto drawTank = [](Tank &tRender) {
+        if (tRender.isDead) return;
+        canvas.fillRect(tRender.x-2, tRender.y-2, 5, 5, tRender.color);
+        canvas.drawLine(tRender.x, tRender.y, tRender.x+cos(tRender.angle)*4, tRender.y+sin(tRender.angle)*4, dma_display->color565(255,255,0));
         for(int i=0; i<3; i++) {
-            if (tk.bullets[i].active) canvas.fillCircle(tk.bullets[i].x, tk.bullets[i].y, 1, dma_display->color565(255,255,255));
+            if (tRender.bullets[i].active) canvas.fillCircle(tRender.bullets[i].x, tRender.bullets[i].y, 1, dma_display->color565(255,255,255));
         }
     };
     
-    drawTank(tk1, tk1.color);
-    drawTank(tk2, tk2.color);
+    for(int i=0; i<4; i++) {
+        if(tk[i].active) drawTank(tk[i]);
+    }
 }

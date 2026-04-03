@@ -4,7 +4,6 @@
 #include "menu.h"
 #include "settings.h"
 #include "game_snake.h"
-#include "game_doom.h"
 #include "game_pacman.h"
 #include "game_pong.h"
 #include "game_puyo.h"
@@ -70,8 +69,8 @@ void loop() {
             case STATE_GAMES_MENU: gamesMenuLoop(); break;
             case STATE_GAME_OPTIONS: gameOptionsLoop(); break;
             case STATE_SETTINGS: settingsLoop(); break;
+            case STATE_COUNTDOWN: countdownLoop(); break;
             case STATE_PLAY_SNAKE: snakeLoop(); break;
-            case STATE_PLAY_DOOM: doomLoop(); break;
             case STATE_PLAY_PACMAN: pacmanLoop(); break;
             case STATE_PLAY_PONG: pongLoop(); break;
             case STATE_PLAY_PUYO: puyoLoop(); break;
