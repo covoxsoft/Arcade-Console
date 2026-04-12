@@ -280,8 +280,8 @@ void puyoLoop() {
         return;
     }
 
-    updatePuyoPlayer(p1Grid, p1, false, 0);
-    updatePuyoPlayer(aiGrid, aiState, (puyoPlayers == 1), 1);
+    updatePuyoPlayer(p1Grid, p1, demoMode, 0);
+    updatePuyoPlayer(aiGrid, aiState, demoMode || (puyoPlayers == 1), 1);
 
     canvas.fillScreen(0);
     puyoDrawBoard(p1Grid, p1, 6, 2);

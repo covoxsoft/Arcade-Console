@@ -89,7 +89,7 @@ void warlordsLoop() {
     for(int i=0; i<4; i++) {
         if (wl[i].dead) continue;
 
-        if (warlordsPlayers > i) {
+        if (!demoMode && warlordsPlayers > i) {
             // human controlled
             if (i < 2) {
                 if (inputStates[i].left && wl[i].paddlePos > 4) wl[i].paddlePos-=2;

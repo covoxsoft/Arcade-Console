@@ -8,6 +8,7 @@ const char ssid[] = "DZ-Wifi";
 const char psk[] = "5d807b671b08c3d7a4771b2d66d21425d861f299a879d2a7161ab738d70103f2";
 
 WebServer server(80);
+String wifiIP = "";
 
 
 void handleRoot() {
@@ -362,9 +363,10 @@ void setupWifiAndServer() {
   while (WiFi.status() != WL_CONNECTED) {
     delay(500);
   }
+  wifiIP = WiFi.localIP().toString();
   Serial.println("");
   Serial.print("WiFi Connected! IP Address: ");
-  Serial.println(WiFi.localIP());
+  Serial.println(wifiIP);
   server.on("/", handleRoot);
   server.on("/controller", handleController);
   server.on("/settings", handleSettings);

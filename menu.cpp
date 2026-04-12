@@ -10,6 +10,8 @@
 #include "game_tanks.h"
 #include "game_escape.h"
 #include "settings.h"
+#include "wifi_server.h"
+#include "local_qrcode.h"
 #include <Arduino.h>
 #include <math.h>
 
@@ -406,13 +408,15 @@ void splashInit(int selectedGame, int players) {
 }
 
 void splashLoop() {
-    if (justPressedEnter() || justPressedSpace()) {
-        startCountdown(splashSelectedGame, splashTotalPlayers);
-        return;
-    }
     if (justPressedEsc()) {
+        demoMode = false;
         currentState = STATE_GAMES_MENU;
         gamesMenuInit();
+        return;
+    }
+
+    if (!demoMode && (justPressedEnter() || justPressedSpace())) {
+        startCountdown(splashSelectedGame, splashTotalPlayers);
         return;
     }
 
@@ -423,8 +427,19 @@ void splashLoop() {
     int px = 64 - (strlen(titles[splashSelectedGame]) * 6) / 2;
     drawMenuTitle(titles[splashSelectedGame], px, 5, 15);
 
-    canvas.setTextColor(dma_display->color565(200, 200, 200));
-    if (splashSelectedGame == 0) { // Snake
+    if (demoMode) {
+        canvas.setTextColor(dma_display->color565(200, 200, 200));
+        canvas.setCursor(38, 30); canvas.print("DEMO");
+        canvas.setCursor(38, 42); canvas.print("PLAY");
+
+        if (millis() - demoTimer > 2000) {
+            demoTimer = millis(); // reset for play duration
+            startCountdown(splashSelectedGame, splashTotalPlayers);
+            return;
+        }
+    } else {
+        canvas.setTextColor(dma_display->color565(200, 200, 200));
+        if (splashSelectedGame == 0) { // Snake
         canvas.setCursor(5, 20); canvas.print("Move: D-PAD");
         canvas.setCursor(5, 30); canvas.print("Eat dots, grow big.");
         canvas.setCursor(5, 40); canvas.print("Don't hit walls,");
@@ -465,11 +480,14 @@ void splashLoop() {
         canvas.setCursor(2, 48); canvas.print("Block: A (cd:20s)");
     }
 
-    static int blink = 0; blink++;
-    if (blink % 20 < 10) {
-        canvas.setTextColor(dma_display->color565(255, 255, 0));
-        canvas.setCursor(33, 56); canvas.print("PRESS START");
+    if (!demoMode) {
+        static int blink = 0; blink++;
+        if (blink % 20 < 10) {
+            canvas.setTextColor(dma_display->color565(255, 255, 0));
+            canvas.setCursor(33, 56); canvas.print("PRESS START");
+        }
     }
+    } // End of else block
 }
 
 int countdownSelectedGame = 0;
@@ -506,7 +524,8 @@ void countdownLoop() {
         else if (countdownSelectedGame == 4) { gameInterval = 40; currentState = STATE_PLAY_WARLORDS; warlordsInit(); }
         else if (countdownSelectedGame == 5) { gameInterval = (tronSpeed == 0) ? 60 : ((tronSpeed == 1) ? 40 : 25); currentState = STATE_PLAY_TRON; tronInit(); }
         else if (countdownSelectedGame == 6) { gameInterval = 40; currentState = STATE_PLAY_TANKS; tanksInit(); }
-        else if (countdownSelectedGame == 7) { gameInterval = 40; currentState = STATE_PLAY_ESCAPE; escapeInit(); }
+        if (countdownSelectedGame == 7) { gameInterval = 40; currentState = STATE_PLAY_ESCAPE; escapeInit(); }
+        if (demoMode) demoTimer = millis(); 
         return;
     }
 
@@ -569,4 +588,82 @@ void countdownLoop() {
         canvas.print("START");
         canvas.setTextSize(1);
     }
-}
+}
+
+void demoStartNextGame() {
+    int randomAction = random(0, 10);
+    if (randomAction >= 8) {
+        demoTimer = millis();
+        currentState = STATE_DEMO_COVOX_SPLASH;
+        return;
+    }
+
+    int randomGame = randomAction; // 0 to 7
+    int players = 1;
+    if (randomGame == 0 || randomGame == 4 || randomGame == 5 || randomGame == 6 || randomGame == 7) {
+        players = 4;
+    } else if (randomGame == 2 || randomGame == 3) {
+        players = 2;
+    } else {
+        players = 1;
+    }
+    demoTimer = millis();
+    splashInit(randomGame, players);
+}
+
+void drawDemoQRCode() {
+    canvas.setTextSize(1);
+    canvas.setTextColor(dma_display->color565(0, 255, 255));
+    int len = wifiIP.length();
+    canvas.setCursor(64 - (len*3), 2); // moved up slightly
+    canvas.print(wifiIP);
+
+    String url = "http://" + wifiIP;
+    QRCode qrcode;
+    uint8_t qrcodeData[qrcode_getBufferSize(3)];
+    qrcode_initText(&qrcode, qrcodeData, 3, 0, url.c_str());
+    
+    int scale = 2;
+    int scaledSize = qrcode.size * scale;
+    int offsetX = 64 - scaledSize / 2;
+    int offsetY = 36 - scaledSize / 2;
+    
+    // draw subtle background to prevent bloom
+    canvas.fillRect(offsetX - 2, offsetY - 2, scaledSize + 4, scaledSize + 4, dma_display->color565(180, 180, 180));
+    
+    for (int y = 0; y < qrcode.size; y++) {
+        for (int x = 0; x < qrcode.size; x++) {
+            if (qrcode_getModule(&qrcode, x, y)) {
+                canvas.fillRect(offsetX + x * scale, offsetY + y * scale, scale, scale, dma_display->color565(0, 0, 0));
+            }
+        }
+    }
+}
+
+void demoCovoxSplashLoop() {
+    canvas.fillScreen(0);
+    drawMenuBackground();
+    
+    unsigned long elapsed = millis() - demoTimer;
+    
+    if (elapsed < 3000) {
+        canvas.setTextSize(2);
+        canvas.setTextColor(dma_display->color565(176, 38, 255)); 
+        canvas.setCursor(34, 16); canvas.print("COVOX");
+        
+        canvas.setTextColor(dma_display->color565(0, 255, 255)); 
+        canvas.setTextSize(1);
+        canvas.setCursor(46, 36); canvas.print("ARCADE");
+    } else if (elapsed < 8000) {
+        drawDemoQRCode();
+    } else {
+        demoStartNextGame();
+    }
+    
+    if (justPressedEsc(0) || justPressedEsc(1) || justPressedEsc(2) || justPressedEsc(3)) {
+        demoMode = false;
+        currentState = STATE_MAIN_MENU;
+        menuInit();
+    }
+}
+

@@ -14,6 +14,9 @@ void splashLoop();
 void startCountdown(int selectedGame, int players);
 void countdownLoop();
 
+void demoCovoxSplashLoop();
+void demoStartNextGame();
+
 
 void drawMenuBackground();
 void drawMenuTitle(const char* title, int x, int y, int divY = 16);

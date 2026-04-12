@@ -89,10 +89,35 @@ void snakeLoop() {
 
     for(int i=0; i<4; i++) {
         if (s[i].active && !s[i].dead) {
-            if (inputStates[i].up && s[i].dirYS != 1) { s[i].dirXS = 0; s[i].dirYS = -1; }
-            else if (inputStates[i].down && s[i].dirYS != -1) { s[i].dirXS = 0; s[i].dirYS = 1; }
-            else if (inputStates[i].left && s[i].dirXS != 1) { s[i].dirXS = -1; s[i].dirYS = 0; }
-            else if (inputStates[i].right && s[i].dirXS != -1) { s[i].dirXS = 1; s[i].dirYS = 0; }
+            bool isCpu = demoMode || (i >= snakePlayers);
+            if (isCpu) {
+                int dx = voedselX - s[i].x[0];
+                int dy = voedselY - s[i].y[0];
+                int tgtX = 0, tgtY = 0;
+                
+                if (abs(dx) > abs(dy)) { tgtX = (dx > 0) ? 1 : -1; } 
+                else { tgtY = (dy > 0) ? 1 : -1; }
+                
+                if (tgtX == -s[i].dirXS && tgtY == -s[i].dirYS) {
+                    if (tgtX != 0) { tgtX = 0; tgtY = 1; }
+                    else { tgtX = 1; tgtY = 0; }
+                }
+                
+                int nx = s[i].x[0] + tgtX;
+                int ny = s[i].y[0] + tgtY;
+                if (nx < 1 || nx > 62 || ny < 1 || ny > 30) {
+                    if (tgtX != 0) { tgtX = 0; tgtY = 1; }
+                    else { tgtX = 1; tgtY = 0; }
+                    if (tgtX == -s[i].dirXS && tgtY == -s[i].dirYS) { tgtX = -tgtX; tgtY = -tgtY; }
+                }
+                s[i].dirXS = tgtX;
+                s[i].dirYS = tgtY;
+            } else {
+                if (inputStates[i].up && s[i].dirYS != 1) { s[i].dirXS = 0; s[i].dirYS = -1; }
+                else if (inputStates[i].down && s[i].dirYS != -1) { s[i].dirXS = 0; s[i].dirYS = 1; }
+                else if (inputStates[i].left && s[i].dirXS != 1) { s[i].dirXS = -1; s[i].dirYS = 0; }
+                else if (inputStates[i].right && s[i].dirXS != -1) { s[i].dirXS = 1; s[i].dirYS = 0; }
+            }
         }
     }
     

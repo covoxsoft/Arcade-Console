@@ -25,7 +25,8 @@ enum AppState {
     STATE_PLAY_WARLORDS,
     STATE_PLAY_TRON,
     STATE_PLAY_TANKS,
-    STATE_PLAY_ESCAPE
+    STATE_PLAY_ESCAPE,
+    STATE_DEMO_COVOX_SPLASH
 };
 
 extern AppState currentState;
@@ -48,5 +49,9 @@ extern int tronPlayers;
 extern int tanksDifficulty;
 extern int tanksPlayers;
 extern int escapePlayers;
+
+
+extern bool demoMode;
+extern unsigned long demoTimer;
 
 void renderToMatrix();

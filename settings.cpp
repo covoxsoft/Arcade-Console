@@ -15,10 +15,22 @@ void settingsLoop() {
     if (justPressedUp()) settingsSelection--;
     if (settingsSelection < 0) settingsSelection = 0;
     
-    // Verhoogd van 1 naar 2 zodat we 3 menu opties hebben (0, 1, 2)
-    if (settingsSelection > 2) settingsSelection = 2; 
+    if (settingsSelection > 3) settingsSelection = 3; 
 
-    if (justPressedEsc() || justPressedSpace() || justPressedEnter()) {
+    if (justPressedEnter() || justPressedSpace()) {
+        if (settingsSelection == 3) {
+            demoMode = true;
+            demoTimer = millis();
+            currentState = STATE_DEMO_COVOX_SPLASH;
+            return;
+        } else {
+            currentState = STATE_MAIN_MENU;
+            menuInit();
+            return;
+        }
+    }
+
+    if (justPressedEsc()) {
         currentState = STATE_MAIN_MENU;
         menuInit();
         return;
@@ -83,12 +95,13 @@ void settingsLoop() {
     char brStr[4];
     sprintf(brStr, "%d", brightness);
     
-    // Y-posities iets aangepast voor perfecte afstand tussen de 3 opties
-    drawOpt(0, 20, "BRIGHTNESS", brStr);
+    drawOpt(0, 18, "BRIGHTNESS", brStr);
 
     const char* themes[4] = {"NEON", "CYBER", "MATRIX", "SUNSET"};
-    drawOpt(1, 35, "THEME", themes[menuTheme]);
+    drawOpt(1, 30, "THEME", themes[menuTheme]);
 
     const char* speeds[3] = {"SLOW", "NORMAL", "FAST"};
-    drawOpt(2, 50, "BG SPEED", speeds[menuAnimSpeed]);
+    drawOpt(2, 42, "BG SPEED", speeds[menuAnimSpeed]);
+
+    drawOpt(3, 54, "DEMO MODE", "START");
 }

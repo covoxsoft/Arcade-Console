@@ -130,10 +130,54 @@ void pacmanLoop() {
     }
 
     // Input
-    if (inputState.up) { nextPacDX = 0; nextPacDY = -1; }
-    else if (inputState.down) { nextPacDX = 0; nextPacDY = 1; }
-    else if (inputState.left) { nextPacDX = -1; nextPacDY = 0; }
-    else if (inputState.right) { nextPacDX = 1; nextPacDY = 0; }
+    if (demoMode && !isGameOver) {
+        if (pacX % 4 == 0 && pacY % 4 == 0) {
+            int gx = pacX / 4;
+            int gy = pacY / 4;
+            int possibleDX[4] = {0, 0, 1, -1};
+            int possibleDY[4] = {1, -1, 0, 0};
+            int bestScore = -9999;
+            int bestDir = -1;
+            
+            for (int d=0; d<4; d++) {
+                int nx = possibleDX[d];
+                int ny = possibleDY[d];
+                if (nx == -pacDX && ny == -pacDY && (pacDX!=0 || pacDY!=0)) continue; 
+                
+                if (!pacIsWall(gx + nx, gy + ny)) {
+                    int score = 0;
+                    if (pacMaze[gy+ny][gx+nx] == 2) score += 10;
+                    
+                    int distToGhost = 100;
+                    for (int i=0; i<4; i++) {
+                        int dx = (ghosts[i].x/4) - (gx+nx);
+                        int dy = (ghosts[i].y/4) - (gy+ny);
+                        int dist = abs(dx) + abs(dy);
+                        if (dist < distToGhost) distToGhost = dist;
+                    }
+                    if (distToGhost <= 3) score -= 1000;
+                    score += random(0, 5);
+                    
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestDir = d;
+                    }
+                }
+            }
+            if (bestDir != -1) {
+                nextPacDX = possibleDX[bestDir];
+                nextPacDY = possibleDY[bestDir];
+            } else {
+                nextPacDX = -pacDX;
+                nextPacDY = -pacDY;
+            }
+        }
+    } else {
+        if (inputState.up) { nextPacDX = 0; nextPacDY = -1; }
+        else if (inputState.down) { nextPacDX = 0; nextPacDY = 1; }
+        else if (inputState.left) { nextPacDX = -1; nextPacDY = 0; }
+        else if (inputState.right) { nextPacDX = 1; nextPacDY = 0; }
+    }
 
     // Pacman movement
     if (pacX % 4 == 0 && pacY % 4 == 0) {

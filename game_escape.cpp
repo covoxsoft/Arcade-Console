@@ -89,8 +89,30 @@ void escapeLoop() {
     }
 
     // Warden Logic (Player 1)
-    if (inputStates[0].left) warden.x -= 3.0;
-    if (inputStates[0].right) warden.x += 3.0;
+    bool wShot = false, wGas = false, wNet = false;
+    if (demoMode) {
+        float targetX = warden.x;
+        float highestY = 100;
+        for (int i=0; i<3; i++) {
+            if (prisoners[i].active && prisoners[i].health > 0 && prisoners[i].y < highestY) {
+                highestY = prisoners[i].y;
+                targetX = prisoners[i].x;
+            }
+        }
+        if (targetX < warden.x - 2) warden.x -= 3.0;
+        else if (targetX > warden.x + 2) warden.x += 3.0;
+        
+        if (warden.shotCooldown == 0 && abs(targetX - warden.x) < 5 && random(0, 10)==0) wShot = true;
+        if (warden.gasCooldown == 0 && random(0, 30)==0) wGas = true;
+        if (warden.netCooldown == 0 && random(0, 40)==0) wNet = true;
+    } else {
+        if (inputStates[0].left) warden.x -= 3.0;
+        if (inputStates[0].right) warden.x += 3.0;
+        wShot = inputStates[0].space;
+        wGas = inputStates[0].enter;
+        wNet = inputStates[0].ctrl;
+    }
+
     if (warden.x < 4) warden.x = 4;
     if (warden.x > 124) warden.x = 124;
 
@@ -98,7 +120,7 @@ void escapeLoop() {
     if (warden.gasCooldown > 0) warden.gasCooldown--;
     if (warden.netCooldown > 0) warden.netCooldown--;
 
-    if (inputStates[0].space && warden.shotCooldown == 0) {
+    if (wShot && warden.shotCooldown == 0) {
         for (int i=0; i<20; i++) {
             if (!projs[i].active) {
                 projs[i].active = true;
@@ -110,7 +132,7 @@ void escapeLoop() {
             }
         }
     }
-    if (inputStates[0].enter && warden.gasCooldown == 0) {
+    if (wGas && warden.gasCooldown == 0) {
         for (int i=0; i<20; i++) {
             if (!projs[i].active) {
                 projs[i].active = true;
@@ -122,7 +144,7 @@ void escapeLoop() {
             }
         }
     }
-    if (inputStates[0].ctrl && warden.netCooldown == 0) {
+    if (wNet && warden.netCooldown == 0) {
         for (int i=0; i<20; i++) {
             if (!projs[i].active) {
                 projs[i].active = true;
@@ -169,7 +191,7 @@ void escapeLoop() {
             prisoners[i].netStun--;
         } else {
             int pIdx = i + 1; // P2, P3, P4
-            bool isCpu = (pIdx >= escapePlayers);
+            bool isCpu = demoMode || (pIdx >= escapePlayers);
             
             float moveSpeed = 0.4; // slow in neutral zone
             if (prisoners[i].y < 20) {

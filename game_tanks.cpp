@@ -47,19 +47,22 @@ void tanksInit() {
     
     // P1
     tk[0].x = 10; tk[0].y = 32; tk[0].angle = 0; tk[0].active = true;
+    tk[0].isCpu = demoMode;
     tk[0].color = dma_display->color565(0, 200, 255);
     
     // CPU/P2
     tk[1].x = 118; tk[1].y = 32; tk[1].angle = PI; tk[1].active = true;
-    tk[1].isCpu = (tanksPlayers < 2);
+    tk[1].isCpu = demoMode || (tanksPlayers < 2);
     tk[1].color = dma_display->color565(255, 100, 100);
     
     // P3
-    tk[2].x = 64; tk[2].y = 10; tk[2].angle = PI/2; tk[2].active = (tanksPlayers >= 3);
+    tk[2].x = 64; tk[2].y = 10; tk[2].angle = PI/2; tk[2].active = (tanksPlayers >= 3) || demoMode;
+    tk[2].isCpu = demoMode || (tanksPlayers < 3);
     tk[2].color = dma_display->color565(0, 255, 0);
 
     // P4
-    tk[3].x = 64; tk[3].y = 54; tk[3].angle = -PI/2; tk[3].active = (tanksPlayers >= 4);
+    tk[3].x = 64; tk[3].y = 54; tk[3].angle = -PI/2; tk[3].active = (tanksPlayers >= 4) || demoMode;
+    tk[3].isCpu = demoMode || (tanksPlayers < 4);
     tk[3].color = dma_display->color565(255, 0, 255);
 }
 
@@ -174,53 +177,62 @@ void tanksLoop() {
         }
     }
 
-    // AI Tank (only tk[1] can be AI, and only if 1 player)
-    if (tk[1].active && tk[1].isCpu && !tk[1].isDead && !tk[0].isDead) {
-        float distSq = (tk[0].x - tk[1].x)*(tk[0].x - tk[1].x) + (tk[0].y - tk[1].y)*(tk[0].y - tk[1].y);
-        float targetAngle = atan2(tk[0].y - tk[1].y, tk[0].x - tk[1].x);
-        
-        if (tk[1].avoidTicks > 0) {
-            tk[1].avoidTicks--;
-            targetAngle = tk[1].avoidAngle;
-        }
-
-        float angleDiff = targetAngle - tk[1].angle;
-        while(angleDiff > PI) angleDiff -= 2*PI;
-        while(angleDiff < -PI) angleDiff += 2*PI;
-        
-        float turnSpd = 0.05f + tanksDifficulty*0.05f;
-        if (angleDiff > turnSpd) tk[1].angle += turnSpd;
-        else if (angleDiff < -turnSpd) tk[1].angle -= turnSpd;
-
-        if (abs(angleDiff) < 0.3f && tk[1].avoidTicks == 0 && distSq < 4000) {
-            float sx = tk[1].x, sy = tk[1].y;
-            float ddx = cos(tk[1].angle); float ddy = sin(tk[1].angle);
-            bool hitWall = false;
-            for(int step=0; step<60; step++) {
-                sx += ddx; sy += ddy;
-                if(isTankWall(sx, sy)) { hitWall = true; break; }
-                if(abs(sx - tk[0].x) < 4 && abs(sy - tk[0].y) < 4) break; 
+    // Generalized AI for any CPU tank
+    for (int c=0; c<4; c++) {
+        if (tk[c].active && tk[c].isCpu && !tk[c].isDead) {
+            int targetEnemy = -1;
+            for(int e=1; e<=3; e++) {
+                int chk = (c+e)%4;
+                if(tk[chk].active && !tk[chk].isDead) { targetEnemy=chk; break; }
             }
-            if (!hitWall && random((3 - tanksDifficulty)*10) == 0) fireTank(tk[1]);
-        }
-        
-        if (abs(angleDiff) < 0.5f) { 
-            float nx = tk[1].x + cos(tk[1].angle)*0.8f;
-            float ny = tk[1].y + sin(tk[1].angle)*0.8f;
-            if (!isTankWall(nx, ny)) { 
-                tk[1].x = nx; tk[1].y = ny; 
-            } else {
-                if (tk[1].avoidTicks == 0) {
-                    tk[1].avoidTicks = 60 + random(60);
-                    float testAng1 = tk[1].angle + PI/2.0f;
-                    float testAng2 = tk[1].angle - PI/2.0f;
-                    bool ok1 = !isTankWall(tk[1].x + cos(testAng1)*6.0f, tk[1].y + sin(testAng1)*6.0f);
-                    bool ok2 = !isTankWall(tk[1].x + cos(testAng2)*6.0f, tk[1].y + sin(testAng2)*6.0f);
-                    if (ok1 && !ok2) tk[1].avoidAngle = testAng1;
-                    else if (ok2 && !ok1) tk[1].avoidAngle = testAng2;
-                    else tk[1].avoidAngle = (random(2)==0) ? testAng1 : testAng2;
-                } else {
-                    if (abs(angleDiff) < 0.3f) tk[1].avoidAngle += PI/2.0f;
+            if (targetEnemy != -1) {
+                float distSq = (tk[targetEnemy].x - tk[c].x)*(tk[targetEnemy].x - tk[c].x) + (tk[targetEnemy].y - tk[c].y)*(tk[targetEnemy].y - tk[c].y);
+                float targetAngle = atan2(tk[targetEnemy].y - tk[c].y, tk[targetEnemy].x - tk[c].x);
+                
+                if (tk[c].avoidTicks > 0) {
+                    tk[c].avoidTicks--;
+                    targetAngle = tk[c].avoidAngle;
+                }
+
+                float angleDiff = targetAngle - tk[c].angle;
+                while(angleDiff > PI) angleDiff -= 2*PI;
+                while(angleDiff < -PI) angleDiff += 2*PI;
+                
+                float turnSpd = 0.05f + tanksDifficulty*0.05f;
+                if (angleDiff > turnSpd) tk[c].angle += turnSpd;
+                else if (angleDiff < -turnSpd) tk[c].angle -= turnSpd;
+
+                if (abs(angleDiff) < 0.3f && tk[c].avoidTicks == 0 && distSq < 4000) {
+                    float sx = tk[c].x, sy = tk[c].y;
+                    float ddx = cos(tk[c].angle); float ddy = sin(tk[c].angle);
+                    bool hitWall = false;
+                    for(int step=0; step<60; step++) {
+                        sx += ddx; sy += ddy;
+                        if(isTankWall(sx, sy)) { hitWall = true; break; }
+                        if(abs(sx - tk[targetEnemy].x) < 4 && abs(sy - tk[targetEnemy].y) < 4) break; 
+                    }
+                    if (!hitWall && random((3 - tanksDifficulty)*10) == 0) fireTank(tk[c]);
+                }
+                
+                if (abs(angleDiff) < 0.5f) { 
+                    float nx = tk[c].x + cos(tk[c].angle)*0.8f;
+                    float ny = tk[c].y + sin(tk[c].angle)*0.8f;
+                    if (!isTankWall(nx, ny)) { 
+                        tk[c].x = nx; tk[c].y = ny; 
+                    } else {
+                        if (tk[c].avoidTicks == 0) {
+                            tk[c].avoidTicks = 60 + random(60);
+                            float testAng1 = tk[c].angle + PI/2.0f;
+                            float testAng2 = tk[c].angle - PI/2.0f;
+                            bool ok1 = !isTankWall(tk[c].x + cos(testAng1)*6.0f, tk[c].y + sin(testAng1)*6.0f);
+                            bool ok2 = !isTankWall(tk[c].x + cos(testAng2)*6.0f, tk[c].y + sin(testAng2)*6.0f);
+                            if (ok1 && !ok2) tk[c].avoidAngle = testAng1;
+                            else if (ok2 && !ok1) tk[c].avoidAngle = testAng2;
+                            else tk[c].avoidAngle = (random(2)==0) ? testAng1 : testAng2;
+                        } else {
+                            if (abs(angleDiff) < 0.3f) tk[c].avoidAngle += PI/2.0f;
+                        }
+                    }
                 }
             }
         }

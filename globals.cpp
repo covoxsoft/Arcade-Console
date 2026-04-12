@@ -28,6 +28,9 @@ float menuPulseSpeed = 0.03f;
 int menuScrollDivider = 5;
 int menuAnimSpeed = 1;
 
+bool demoMode = false;
+unsigned long demoTimer = 0;
+
 void renderToMatrix() {
   uint16_t* buffer = canvas.getBuffer();
   for (int py = 0; py < 64; py++) {

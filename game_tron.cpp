@@ -28,22 +28,25 @@ void tronInit() {
         t[i].length = 0;
     }
 
-    // P1 (Human)
+    // P1
     t[0].x = 64; t[0].y = 16; t[0].dir = 3; t[0].active = true;
+    t[0].isCpu = demoMode;
     t[0].color = dma_display->color565(0, 255, 255); 
     
     // P2 processing based on players
     t[1].x = 64; t[1].y = 48; t[1].dir = 1; t[1].active = (tronPlayers >= 2 || tronPlayers == 1);
     t[1].color = dma_display->color565(255, 128, 0); 
-    t[1].isCpu = (tronPlayers < 2);
+    t[1].isCpu = demoMode || (tronPlayers < 2);
 
     // P3
-    t[2].x = 16; t[2].y = 32; t[2].dir = 0; t[2].active = (tronPlayers >= 3);
+    t[2].x = 16; t[2].y = 32; t[2].dir = 0; t[2].active = demoMode || (tronPlayers >= 3);
     t[2].color = dma_display->color565(0, 255, 0);
+    t[2].isCpu = demoMode || (tronPlayers < 3);
 
     // P4
-    t[3].x = 112; t[3].y = 32; t[3].dir = 2; t[3].active = (tronPlayers >= 4);
+    t[3].x = 112; t[3].y = 32; t[3].dir = 2; t[3].active = demoMode || (tronPlayers >= 4);
     t[3].color = dma_display->color565(255, 0, 255);
+    t[3].isCpu = demoMode || (tronPlayers < 4);
 
     canvas.fillScreen(0);
     // Boundary wall

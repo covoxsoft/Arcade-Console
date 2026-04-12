@@ -55,13 +55,27 @@ void pongLoop() {
     }
 
     // Input Player
-    static int lastSlider = -1;
-    if (inputState.sliderVal != lastSlider) {
-        playerY = ((100 - inputState.sliderVal) * (64 - 16)) / 100;
-        lastSlider = inputState.sliderVal;
+    if (demoMode && !pongGameOver) {
+        int trackSpeed = pongDifficulty + 1;
+        if (ballDX < 0) {
+            float aiCenter = playerY + 8;
+            if (aiCenter < ballY - 2) playerY += trackSpeed;
+            else if (aiCenter > ballY + 2) playerY -= trackSpeed;
+        } else {
+            if (pongDifficulty > 0) {
+                if (playerY + 8 < 32) playerY++;
+                else if (playerY + 8 > 32) playerY--;
+            }
+        }
     } else {
-        if (inputState.up) playerY -= 2;
-        if (inputState.down) playerY += 2;
+        static int lastSlider = -1;
+        if (inputState.sliderVal != lastSlider) {
+            playerY = ((100 - inputState.sliderVal) * (64 - 16)) / 100;
+            lastSlider = inputState.sliderVal;
+        } else {
+            if (inputState.up) playerY -= 2;
+            if (inputState.down) playerY += 2;
+        }
     }
     
     if (playerY < 0) playerY = 0;
