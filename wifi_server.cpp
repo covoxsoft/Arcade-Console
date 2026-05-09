@@ -262,7 +262,7 @@ void handleController() {
               let stId = parseInt(t);
               if(stId !== curState) {
                   curState = stId;
-                  if(stId === 7) { 
+                  if(stId === 8) { 
                       document.getElementById('kpad').style.display='none';
                       document.getElementById('spad').style.display='flex';
                       setThumb(50);
