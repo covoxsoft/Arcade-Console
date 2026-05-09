@@ -26,6 +26,7 @@ enum AppState {
     STATE_PLAY_TRON,
     STATE_PLAY_TANKS,
     STATE_PLAY_ESCAPE,
+    STATE_PLAY_1943,
     STATE_DEMO_COVOX_SPLASH
 };
 
@@ -49,6 +50,7 @@ extern int tronPlayers;
 extern int tanksDifficulty;
 extern int tanksPlayers;
 extern int escapePlayers;
+extern int game1943Players;
 
 
 extern bool demoMode;

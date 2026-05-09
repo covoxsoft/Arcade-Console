@@ -11,6 +11,7 @@
 #include "game_tron.h"
 #include "game_tanks.h"
 #include "game_escape.h"
+#include "game_1943.h"
 #include "local_qrcode.h"
 
 uint8_t pinR1  = 42, pinG1  = 41, pinB1  = 40;
@@ -81,6 +82,7 @@ void loop() {
             case STATE_PLAY_TRON: tronLoop(); break;
             case STATE_PLAY_TANKS: tanksLoop(); break;
             case STATE_PLAY_ESCAPE: escapeLoop(); break;
+            case STATE_PLAY_1943: game1943Loop(); break;
             case STATE_DEMO_COVOX_SPLASH: demoCovoxSplashLoop(); break;
         }
         

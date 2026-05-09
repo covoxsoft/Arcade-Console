@@ -9,6 +9,7 @@
 #include "game_tron.h"
 #include "game_tanks.h"
 #include "game_escape.h"
+#include "game_1943.h"
 #include "settings.h"
 #include "wifi_server.h"
 #include "local_qrcode.h"
@@ -155,7 +156,7 @@ void gamesMenuLoop() {
     if (autoRepeatDown()) { gamesMenuSelection++; }
     if (autoRepeatUp()) { gamesMenuSelection--; }
     if (gamesMenuSelection < 0) gamesMenuSelection = 0;
-    if (gamesMenuSelection > 7) gamesMenuSelection = 7;
+    if (gamesMenuSelection > 8) gamesMenuSelection = 8;
     
     if (justPressedEsc()) {
         currentState = STATE_MAIN_MENU;
@@ -180,11 +181,11 @@ void gamesMenuLoop() {
     uint16_t colorActive = dma_display->color565(255, 200, 0);
     uint16_t colorInactive = dma_display->color565(80, 80, 80);
 
-    const char* games[8] = { "SNAKE", "PACMAN", "PONG", "PUYO", "WARLORDS", "TRON", "TANKS", "ESCAPE" };
+    const char* games[9] = { "SNAKE", "PACMAN", "PONG", "PUYO", "WARLORDS", "TRON", "TANKS", "ESCAPE", "1943" };
     
     // Draw Game List
     // Setup clipping by not drawing out of bounds manually (since fillScreen isn't full clear inside loop)
-    for (int i=0; i<8; i++) {
+    for (int i=0; i<9; i++) {
         int y = 28 + i * 18 - scrollOffset;
         if (y < 16 || y > 58) continue; // Basic clipping
         
@@ -235,6 +236,7 @@ void gameOptionsLoop() {
     else if (selectedGameForOptions == 5) numOptions = 4; // Tron
     else if (selectedGameForOptions == 6) numOptions = 3; // Tanks
     else if (selectedGameForOptions == 7) numOptions = 2; // Escape
+    else if (selectedGameForOptions == 8) numOptions = 1; // 1943
 
     if (autoRepeatDown()) optionsSelection++;
     if (autoRepeatUp()) optionsSelection--;
@@ -279,6 +281,9 @@ void gameOptionsLoop() {
         else if (selectedGameForOptions == 7) {
             if (optionsSelection == 0) { escapePlayers--; if(escapePlayers<1) escapePlayers=1; }
         }
+        else if (selectedGameForOptions == 8) {
+            if (optionsSelection == 0) { game1943Players--; if(game1943Players<1) game1943Players=1; }
+        }
     }
     
     if (autoRepeatRight()) {
@@ -312,6 +317,9 @@ void gameOptionsLoop() {
         else if (selectedGameForOptions == 7) {
             if (optionsSelection == 0) { escapePlayers++; if(escapePlayers>4) escapePlayers=4; }
         }
+        else if (selectedGameForOptions == 8) {
+            if (optionsSelection == 0) { game1943Players++; if(game1943Players>4) game1943Players=4; }
+        }
     }
 
     if (justPressedSpace() || justPressedEnter()) {
@@ -324,6 +332,7 @@ void gameOptionsLoop() {
             else if (selectedGameForOptions == 5) pCount = tronPlayers;
             else if (selectedGameForOptions == 6) pCount = tanksPlayers;
             else if (selectedGameForOptions == 7) pCount = escapePlayers;
+            else if (selectedGameForOptions == 8) pCount = game1943Players;
 
             splashInit(selectedGameForOptions, pCount);
             return;
@@ -380,6 +389,8 @@ void gameOptionsLoop() {
         sprintf(plr, "%d", tanksPlayers); drawOpt(1, 33, "PLAYERS", plr);
     } else if (selectedGameForOptions == 7) {
         sprintf(plr, "%d", escapePlayers); drawOpt(0, 26, "PLAYERS", plr);
+    } else if (selectedGameForOptions == 8) {
+        sprintf(plr, "%d", game1943Players); drawOpt(0, 26, "PLAYERS", plr);
     }
 
     int startY = (numOptions == 2) ? 46 : ((numOptions == 3) ? 48 : 50);
@@ -423,7 +434,7 @@ void splashLoop() {
     canvas.fillScreen(0);
     canvas.setTextSize(1);
     
-    const char* titles[] = {"SNAKE", "PACMAN", "PONG", "PUYO", "WARLORDS", "TRON", "TANKS", "ESCAPE"};
+    const char* titles[] = {"SNAKE", "PACMAN", "PONG", "PUYO", "WARLORDS", "TRON", "TANKS", "ESCAPE", "1943"};
     int px = 64 - (strlen(titles[splashSelectedGame]) * 6) / 2;
     drawMenuTitle(titles[splashSelectedGame], px, 5, 15);
 
@@ -478,6 +489,11 @@ void splashLoop() {
         canvas.setCursor(2, 28); canvas.print("Gas:B | Net:X");
         canvas.setCursor(2, 40); canvas.print("Prisoner: PAD | Move");
         canvas.setCursor(2, 48); canvas.print("Block: A (cd:20s)");
+    } else if (splashSelectedGame == 8) { // 1943
+        canvas.setCursor(5, 20); canvas.print("Move: D-PAD");
+        canvas.setCursor(5, 30); canvas.print("Fire: A / B");
+        canvas.setCursor(5, 40); canvas.print("Shoot enemies,");
+        canvas.setCursor(5, 50); canvas.print("defeat bosses!");
     }
 
     if (!demoMode) {
@@ -504,6 +520,7 @@ void startCountdown(int selectedGame, int players) {
         else if (selectedGame == 5) { gameInterval = (tronSpeed == 0) ? 60 : ((tronSpeed == 1) ? 40 : 25); currentState = STATE_PLAY_TRON; tronInit(); }
         else if (selectedGame == 6) { gameInterval = 40; currentState = STATE_PLAY_TANKS; tanksInit(); }
         else if (selectedGame == 7) { gameInterval = 40; currentState = STATE_PLAY_ESCAPE; escapeInit(); }
+        else if (selectedGame == 8) { gameInterval = 30; currentState = STATE_PLAY_1943; game1943Init(); }
         return;
     }
     
@@ -525,6 +542,7 @@ void countdownLoop() {
         else if (countdownSelectedGame == 5) { gameInterval = (tronSpeed == 0) ? 60 : ((tronSpeed == 1) ? 40 : 25); currentState = STATE_PLAY_TRON; tronInit(); }
         else if (countdownSelectedGame == 6) { gameInterval = 40; currentState = STATE_PLAY_TANKS; tanksInit(); }
         if (countdownSelectedGame == 7) { gameInterval = 40; currentState = STATE_PLAY_ESCAPE; escapeInit(); }
+        if (countdownSelectedGame == 8) { gameInterval = 30; currentState = STATE_PLAY_1943; game1943Init(); }
         if (demoMode) demoTimer = millis(); 
         return;
     }
@@ -560,6 +578,11 @@ void countdownLoop() {
         cols[1] = dma_display->color565(0, 255, 0);
         cols[2] = dma_display->color565(0, 100, 255);
         cols[3] = dma_display->color565(255, 0, 255);
+    } else if (countdownSelectedGame == 8) { // 1943
+        cols[0] = dma_display->color565(0, 255, 255);
+        cols[1] = dma_display->color565(255, 0, 0);
+        cols[2] = dma_display->color565(0, 255, 0);
+        cols[3] = dma_display->color565(255, 0, 255);
     } else if (countdownSelectedGame == 2) { // Pong
         cols[0] = dma_display->color565(255, 255, 255);
         cols[1] = dma_display->color565(255, 255, 255);
@@ -591,8 +614,8 @@ void countdownLoop() {
 }
 
 void demoStartNextGame() {
-    int randomAction = random(0, 10);
-    if (randomAction >= 8) {
+    int randomAction = random(0, 11);
+    if (randomAction >= 9) {
         demoTimer = millis();
         currentState = STATE_DEMO_COVOX_SPLASH;
         return;
@@ -600,7 +623,7 @@ void demoStartNextGame() {
 
     int randomGame = randomAction; // 0 to 7
     int players = 1;
-    if (randomGame == 0 || randomGame == 4 || randomGame == 5 || randomGame == 6 || randomGame == 7) {
+    if (randomGame == 0 || randomGame == 4 || randomGame == 5 || randomGame == 6 || randomGame == 7 || randomGame == 8) {
         players = 4;
     } else if (randomGame == 2 || randomGame == 3) {
         players = 2;
